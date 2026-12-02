@@ -28,10 +28,12 @@ public class ShelterDbContext : DbContext
 
     //User
     public DbSet<User> Users{get;set;}
+    public DbSet<ContactMessage> ContactMessages { get; set; }
 
     //Listing
     public DbSet<AnimalListing>AnimalListings{get;set;}
     public DbSet<Location> Locations{get;set;}
+
     
     protected override void ConfigureConventions(ModelConfigurationBuilder builder)
     {

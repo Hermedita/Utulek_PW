@@ -302,7 +302,7 @@ namespace Shelter_Hervas.Infrastructure.Migrations
             migrationBuilder.InsertData(
                 table: "AnimalListing",
                 columns: new[] { "Id", "AnimalId", "Description", "Image", "ListingStatus", "LocationId" },
-                values: new object[] { 1, 1, "Velká kočka", "Shelter_Hervas/wwwroot/img/kocka/01.jpg", "Active", 2 });
+                values: new object[] { 1, 1, "Velká kočka", "Shelter_Hervas/wwwroot/img/kocka/01.jpg", "Active", 1 });
 
             migrationBuilder.InsertData(
                 table: "Adoption",

@@ -8,6 +8,9 @@ namespace Shelter_Hervas.Domain.Entities
     public class Animal : Entity<int>
     {
         public string? Name { get; set; }
+
+        [MaxLength(50)]
+        public string? Type { get; set; }
         
         //TODO: Validate age input range
         [Range(0,150)]
@@ -22,6 +25,21 @@ namespace Shelter_Hervas.Domain.Entities
         public Breed? Breed { get; set; }
         
         public required bool Adoptable{ get; set; }
+
+        [MaxLength(500)]
+        public string? Image { get; set; }
+
+        [MaxLength(500)]
+        public string? Intro { get; set; }
+
+        [MaxLength(2000)]
+        public string? Description { get; set; }
+
+        [MaxLength(500)]
+        public string? Care { get; set; }
+
+        [MaxLength(250)]
+        public string? Location { get; set; }
         
         public ICollection<AnimalListing> AnimalListings { get; set; } = new List<AnimalListing>();
         public ICollection<AdoptionRequest> AdoptionRequests { get; set; } = new List<AdoptionRequest>();

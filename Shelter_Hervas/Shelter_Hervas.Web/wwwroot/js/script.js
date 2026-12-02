@@ -2,13 +2,15 @@ const PaymentStatus = { Processing: "Processing", Success: "Success", Failure: "
 const RequestStatus = { Processing: "Processing", Accepted: "Accepted", Rejected: "Rejected", Cancelled: "Cancelled" };
 const AnimalStatus = { Inactive: "Inactive", Active: "Active" };
 
-const CURRENT_DB_VERSION = "13.6";
+const CURRENT_DB_VERSION = "13.8";
 const savedVersion = localStorage.getItem("hervas_db_version");
 
+// Lokality jsou zatím jednoduchá lokální pomocná data pro formuláře.
 let locationsData = JSON.parse(localStorage.getItem("hervas_locations")) || [
     "Dočasná péče HERVAS", "Azyl HERVAS", "Záchranný areál HERVAS", "Veterinární stanice"
 ];
 
+// Záložní katalog a data pro první synchronizaci s databází.
 let defaultAnimals = [
     { id: 1, name: "Mína", type: "Kočka", gender: "Samice", age: 7, status: AnimalStatus.Active, adoptable: true, image: "/img/Kocka/Mina001.png", intro: "Mína je klidná kočka, která potřebuje bezpečí a péči.", text: "Do péče HERVAS se dostala po náročné rekonvalescenci.", care: "Krmivo a léčba.", location: "Dočasná péče HERVAS" },
     { id: 2, name: "Max", type: "Pes", gender: "Samec", age: 9, status: AnimalStatus.Active, adoptable: true, image: "/img/Pes/Max001.png", intro: "Přátelský pes, který má rád lidi.", text: "Užívá si klidné stárnutí a procházky.", care: "Veterinární kontroly a léky.", location: "Dočasná péče HERVAS" },
@@ -40,12 +42,13 @@ let defaultAnimals = [
 ];
 
 let animalsData;
-if (savedVersion !== CURRENT_DB_VERSION) {
+const storedAnimals = JSON.parse(localStorage.getItem("hervas_animals"));
+if (savedVersion !== CURRENT_DB_VERSION || !Array.isArray(storedAnimals) || storedAnimals.length === 0) {
     animalsData = defaultAnimals;
     localStorage.setItem("hervas_animals", JSON.stringify(defaultAnimals));
     localStorage.setItem("hervas_db_version", CURRENT_DB_VERSION);
 } else {
-    animalsData = JSON.parse(localStorage.getItem("hervas_animals")) || defaultAnimals;
+    animalsData = storedAnimals;
 }
 
 let usersDatabase = JSON.parse(localStorage.getItem("hervas_users_db")) || [
@@ -55,6 +58,8 @@ let usersDatabase = JSON.parse(localStorage.getItem("hervas_users_db")) || [
 ];
 
 let currentUser = JSON.parse(localStorage.getItem("hervas_user")) || null;
+
+// Tyto žádosti jsou zatím ukládány lokálně v prohlížeči.
 let requestsData = JSON.parse(localStorage.getItem("hervas_requests")) || [];
 let messagesData = JSON.parse(localStorage.getItem("hervas_messages")) || [];
 
@@ -63,10 +68,12 @@ const itemsPerPage = 9;
 let filteredAnimals = [...animalsData];
 let currentAnimalId = localStorage.getItem("hervas_current_animal") ? parseInt(localStorage.getItem("hervas_current_animal")) : null;
 
-document.addEventListener("DOMContentLoaded", () => {
+// Po načtení stránky nejdříve ověříme uživatele a načteme katalog z databáze.
+document.addEventListener("DOMContentLoaded", async () => {
     saveAnimals();
     saveUsersDb();
-    updateAuthUI();
+    await loadCurrentUser();
+    await loadAnimalsFromServer();
 
     if (document.getElementById("animalGrid")) applyFilters();
     if (document.getElementById("detailName")) loadAnimalDetail();
@@ -74,6 +81,70 @@ document.addEventListener("DOMContentLoaded", () => {
     if (document.getElementById("addLocationSelect")) renderLocationSelects();
     if (document.getElementById("heroSlideshow")) startHeroSlideshow();
 });
+
+async function loadAnimalsFromServer() {
+    try {
+        const response = await fetch("/api/animals");
+        if (!response.ok) return;
+
+        const serverAnimals = await response.json();
+        // Starší lokální katalog jednorázově doplníme do databáze.
+        const localAnimals = JSON.parse(localStorage.getItem("hervas_animals")) || [];
+        const needsMigration = localAnimals.length > serverAnimals.length;
+
+        if (currentUser && (currentUser.role === "Admin" || currentUser.role === "Manager") && needsMigration) {
+            await migrateLocalAnimalsToServer(serverAnimals);
+            localStorage.setItem("hervas_animals_migrated_to_server", "true");
+            const refreshed = await fetch("/api/animals");
+            if (refreshed.ok) serverAnimals.splice(0, serverAnimals.length, ...(await refreshed.json()));
+        }
+
+        if (serverAnimals.length > 0) {
+            animalsData = serverAnimals;
+            filteredAnimals = [...animalsData];
+        }
+    } catch {
+        // Při nedostupné databázi zůstane lokální fallback.
+    }
+}
+
+async function migrateLocalAnimalsToServer(serverAnimals) {
+    const localAnimals = JSON.parse(localStorage.getItem("hervas_animals")) || [];
+
+    for (const localAnimal of localAnimals) {
+        const existing = serverAnimals.find(animal =>
+            animal.name && localAnimal.name && animal.name.toLowerCase() === localAnimal.name.toLowerCase());
+
+        const payload = {
+            name: localAnimal.name,
+            type: localAnimal.type,
+            age: localAnimal.age,
+            gender: localAnimal.gender,
+            speciesId: localAnimal.speciesId || 1,
+            breedId: localAnimal.breedId || null,
+            adoptable: localAnimal.adoptable,
+            image: localAnimal.image,
+            intro: localAnimal.intro,
+            description: localAnimal.text,
+            care: localAnimal.care,
+            location: localAnimal.location
+        };
+
+        if (existing) {
+            await fetch(`/api/animals/${existing.id}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+        } else {
+            await fetch("/api/animals", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+        }
+    }
+}
 
 function formatAge(age) {
     if (age === 1) return "1 rok";
@@ -128,22 +199,45 @@ function updateAuthUI() {
     }
 }
 
-function handleLogin(e) {
+async function loadCurrentUser() {
+    try {
+        const response = await fetch("/Profile/GetCurrentUser");
+        currentUser = response.ok ? await response.json() : null;
+
+        if (currentUser) {
+            localStorage.setItem("hervas_user", JSON.stringify(currentUser));
+        } else {
+            localStorage.removeItem("hervas_user");
+        }
+    } catch {
+        currentUser = null;
+        localStorage.removeItem("hervas_user");
+    }
+    updateAuthUI();
+    if (document.getElementById("userTransactionsList")) renderUserTransactions();
+    if (document.getElementById("adminUsersList") && currentUser?.role === "Admin") loadAdminUsers();
+}
+
+async function handleLogin(e) {
     e.preventDefault();
     const email = document.getElementById("loginEmail").value.trim();
-    const user = usersDatabase.find(u => u.email === email);
-
-    if (!user) {
-        alert("Tento účet neexistuje. Prosím, nejdříve se zaregistrujte.");
+    const password = document.getElementById("loginPassword").value;
+    const response = await fetch("/Account/Login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password })
+    });
+    if (!response.ok) {
+        alert("Neplatný e-mail nebo heslo.");
         return;
     }
 
-    currentUser = user;
+    currentUser = await response.json();
     localStorage.setItem("hervas_user", JSON.stringify(currentUser));
     location.href = "/Profile/Index";
 }
 
-function handleRegister(e) {
+async function handleRegister(e) {
     e.preventDefault();
     const name = document.getElementById("regName").value.trim();
     const email = document.getElementById("regEmail").value.trim();
@@ -152,21 +246,21 @@ function handleRegister(e) {
 
     if (password !== confirmPassword) { alert("Hesla se neshodují!"); return; }
 
-    const existing = usersDatabase.find(u => u.email === email);
-    if (existing) {
-        alert("Uživatel s tímto e-mailem již existuje.");
+    const response = await fetch("/Account/Register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: name, email, password, passwordConfirmation: confirmPassword })
+    });
+    if (!response.ok) {
+        alert("Registrace se nezdařila. E-mail může být již použit.");
         return;
     }
-
-    const newUser = { name, email, role: "Uživatel" };
-    usersDatabase.push(newUser);
-    saveUsersDb();
-    currentUser = newUser;
-    localStorage.setItem("hervas_user", JSON.stringify(currentUser));
-    location.href = "/Profile/Index";
+    alert("Registrace proběhla úspěšně. Nyní se přihlaste.");
+    document.getElementById("loginEmail").value = email;
 }
 
-function handleLogout() {
+async function handleLogout() {
+    await fetch("/Account/Logout", { method: "POST" });
     currentUser = null;
     localStorage.removeItem("hervas_user");
     location.href = "/Home/Index";
@@ -280,21 +374,25 @@ function renderPagination(totalPages) {
     }
 }
 
-function toggleAnimalStatus(id) {
+async function toggleAnimalStatus(id) {
     const animal = animalsData.find(a => a.id === id);
     if (animal) {
         animal.status = animal.status === AnimalStatus.Active ? AnimalStatus.Inactive : AnimalStatus.Active;
-        saveAnimals();
+        await updateAnimalOnServer(animal);
         applyFilters();
     }
 }
 
-function deleteAnimalDirect(event, id) {
+async function deleteAnimalDirect(event, id) {
     event.stopPropagation();
     const animal = animalsData.find(a => a.id === id);
     if (confirm(`Opravdu chcete smazat zvíře "${animal ? animal.name : ''}"?`)) {
+        const response = await fetch(`/api/animals/${id}`, { method: "DELETE" });
+        if (!response.ok) {
+            alert("Zvíře se nepodařilo smazat.");
+            return;
+        }
         animalsData = animalsData.filter(a => a.id !== id);
-        saveAnimals();
         applyFilters();
     }
 }
@@ -349,10 +447,14 @@ function toggleAnimalStatusFromDetail() {
     loadAnimalDetail();
 }
 
-function deleteAnimalFromDetail() {
+async function deleteAnimalFromDetail() {
     if (!currentAnimalId) return;
+    const response = await fetch(`/api/animals/${currentAnimalId}`, { method: "DELETE" });
+    if (!response.ok) {
+        alert("Zvíře se nepodařilo smazat.");
+        return;
+    }
     animalsData = animalsData.filter(a => a.id !== currentAnimalId);
-    saveAnimals();
     location.href = "/Animal/Index";
 }
 
@@ -425,21 +527,17 @@ function openEditAnimalModal(id) {
 function previewFileImage(event, previewId) {
     const file = event.target.files[0];
     if (file) {
-        const reader = new FileReader();
-        reader.onload = function (e) {
-            document.getElementById("editImagePath").value = e.target.result;
-            const previewEl = document.getElementById(previewId);
-            if (previewEl) {
-                previewEl.textContent = "Nový obrázek úspěšně připraven k uložení!";
-                previewEl.style.color = "#2a7b4c";
-                previewEl.style.fontWeight = "bold";
-            }
-        };
-        reader.readAsDataURL(file);
+        window.pendingEditImageFile = file;
+        const previewEl = document.getElementById(previewId);
+        if (previewEl) {
+            previewEl.textContent = "Nový obrázek bude nahrán na server při uložení.";
+            previewEl.style.color = "#2a7b4c";
+            previewEl.style.fontWeight = "bold";
+        }
     }
 }
 
-function handleSaveEditedAnimal(e, id) {
+async function handleSaveEditedAnimal(e, id) {
     e.preventDefault();
     const animal = animalsData.find(a => a.id === id);
     if (!animal) return;
@@ -449,18 +547,52 @@ function handleSaveEditedAnimal(e, id) {
     animal.gender = document.getElementById("editGender").value;
     animal.age = parseInt(document.getElementById("editAge").value);
     animal.adoptable = document.getElementById("editAdoptable").value === "true";
-    animal.image = document.getElementById("editImagePath").value;
+    const selectedFile = window.pendingEditImageFile;
+    animal.image = selectedFile ? await uploadAnimalImage(selectedFile) : document.getElementById("editImagePath").value;
     animal.intro = document.getElementById("editIntro").value;
     animal.text = document.getElementById("editText").value;
     animal.care = document.getElementById("editCare").value;
     animal.location = document.getElementById("editLocation").value;
 
-    saveAnimals();
+    if (!await updateAnimalOnServer(animal)) return;
+    window.pendingEditImageFile = null;
     document.getElementById("editAnimalModal").remove();
     alert("Informace o zvířeti byly úspěšně aktualizovány.");
 
     if (document.getElementById("animalGrid")) applyFilters();
     if (document.getElementById("detailName")) loadAnimalDetail();
+}
+
+async function uploadAnimalImage(file) {
+    const formData = new FormData();
+    formData.append("file", file);
+    const response = await fetch("/api/animals/upload", { method: "POST", body: formData });
+    if (!response.ok) throw new Error("Upload obrázku selhal.");
+    const result = await response.json();
+    return result.url;
+}
+
+async function updateAnimalOnServer(animal) {
+    const response = await fetch(`/api/animals/${animal.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            name: animal.name,
+            type: animal.type,
+            age: animal.age,
+            gender: animal.gender,
+            speciesId: animal.speciesId || 1,
+            breedId: animal.breedId || null,
+            adoptable: animal.adoptable,
+            image: animal.image,
+            intro: animal.intro,
+            description: animal.text,
+            care: animal.care,
+            location: animal.location
+        })
+    });
+    if (!response.ok) alert("Zvíře se nepodařilo uložit.");
+    return response.ok;
 }
 
 function openVirtualAdoptionModal() {
@@ -713,30 +845,38 @@ function changeRequestStatus(id, newStatus) {
     renderManagerRequests();
 }
 
-function handleContactMessageSubmit(e) {
+async function handleContactMessageSubmit(e) {
     e.preventDefault();
     const name = document.getElementById("contactName").value;
     const email = document.getElementById("contactEmail").value;
     const text = document.getElementById("contactText").value;
 
-    messagesData.push({
-        id: Date.now(),
-        name: name,
-        email: email,
-        text: text,
-        date: new Date().toISOString().split('T')[0]
+    const response = await fetch("/Message/CreateContactMessage", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, text })
     });
 
-    localStorage.setItem("hervas_messages", JSON.stringify(messagesData));
+    if (!response.ok) {
+        alert("Zprávu se nepodařilo odeslat.");
+        return;
+    }
+
     alert("Zpráva byla úspěšně odeslána a uložena do systému pro správce!");
     e.target.reset();
 }
 
-function renderContactMessages() {
+async function renderContactMessages() {
     const container = document.getElementById("adminMessagesList");
     if (!container) return;
 
-    messagesData = JSON.parse(localStorage.getItem("hervas_messages")) || [];
+    const response = await fetch("/Message/GetContactMessages");
+    if (!response.ok) {
+        container.innerHTML = "<p style='color:#777; background:#fff; padding:15px;'>Zprávy se nepodařilo načíst.</p>";
+        return;
+    }
+
+    messagesData = await response.json();
 
     if (messagesData.length === 0) {
         container.innerHTML = `<p style="color:#777; background:#fff; padding:15px;">Zatím nejsou uloženy žádné zprávy z formuláře.</p>`;
@@ -757,34 +897,53 @@ function renderContactMessages() {
   `).join('');
 }
 
-function deleteContactMessage(id) {
-    messagesData = messagesData.filter(m => m.id !== id);
-    localStorage.setItem("hervas_messages", JSON.stringify(messagesData));
+async function deleteContactMessage(id) {
+    const response = await fetch(`/Message/DeleteContactMessage?id=${id}`, {
+        method: "DELETE"
+    });
+
+    if (!response.ok) {
+        alert("Zprávu se nepodařilo smazat.");
+        return;
+    }
+
     renderContactMessages();
+}
+
+async function loadAdminUsers() {
+    const response = await fetch("/Profile/GetUsers");
+    if (response.ok) {
+        usersDatabase = await response.json();
+        renderAdminUsersList();
+    }
 }
 
 function renderAdminUsersList() {
     const container = document.getElementById("adminUsersList");
     if (!container) return;
     container.innerHTML = usersDatabase.map(u => {
-        const isSelf = currentUser && currentUser.email === u.email;
+        const isSelf = currentUser && currentUser.id === u.id;
         return `
       <div class="user-role-card">
         <div><strong>${u.name}</strong> (${u.email})<br><small>Role: <strong>${u.role}</strong></small></div>
         <div>${isSelf ? '<small>Nelze změnit vlastní roli</small>' : `
-          <button onclick="changeUserRole('${u.email}', 'Uživatel')" style="background:#777; color:white; border:0; padding:6px;">Uživatel</button>
-          <button onclick="changeUserRole('${u.email}', 'Manager')" style="background:#2a7b4c; color:white; border:0; padding:6px;">Manažer</button>
-          <button onclick="changeUserRole('${u.email}', 'Admin')" style="background:#111; color:white; border:0; padding:6px;">Admin</button>
+           <button onclick="changeUserRole(${u.id}, 'User')" style="background:#777; color:white; border:0; padding:6px;">Uživatel</button>
+           <button onclick="changeUserRole(${u.id}, 'Manager')" style="background:#2a7b4c; color:white; border:0; padding:6px;">Manažer</button>
+           <button onclick="changeUserRole(${u.id}, 'Admin')" style="background:#111; color:white; border:0; padding:6px;">Admin</button>
         `}</div>
       </div>
     `;
     }).join('');
 }
 
-function changeUserRole(email, newRole) {
-    if (currentUser && currentUser.email === email) { alert("Nemůžeš si odebrat roli admina."); return; }
-    const u = usersDatabase.find(x => x.email === email);
-    if (u) { u.role = newRole; saveUsersDb(); renderAdminUsersList(); }
+async function changeUserRole(userId, newRole) {
+    if (currentUser && currentUser.id === userId) { alert("Nemůžeš si změnit vlastní roli."); return; }
+    const response = await fetch("/Profile/UpdateUserRole", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId, role: newRole })
+    });
+    if (response.ok) loadAdminUsers();
 }
 
 function renderLocationSelects() {
@@ -826,7 +985,7 @@ function handleAddLocation(e) {
     }
 }
 
-function handleAddAnimal(e) {
+async function handleAddAnimal(e) {
     e.preventDefault();
     const fileInput = document.getElementById("addImgFile");
     const animalName = document.getElementById("addName").value.trim();
@@ -837,21 +996,20 @@ function handleAddAnimal(e) {
 
     if (fileInput && fileInput.files[0]) {
         const file = fileInput.files[0];
-        const reader = new FileReader();
 
-        reader.onload = function (uploadEvent) {
-            const base64Image = uploadEvent.target.result;
-            saveNewAnimalRecord(animalName, animalType, base64Image, e.target);
-        };
-        reader.readAsDataURL(file);
+        try {
+            const imageUrl = await uploadAnimalImage(file);
+            await saveNewAnimalRecord(animalName, animalType, imageUrl, e.target);
+        } catch {
+            alert("Obrázek se nepodařilo nahrát.");
+        }
     } else {
-        saveNewAnimalRecord(animalName, animalType, defaultImagePath, e.target);
+        await saveNewAnimalRecord(animalName, animalType, defaultImagePath, e.target);
     }
 }
 
-function saveNewAnimalRecord(animalName, animalType, imagePath, formElement) {
-    animalsData.push({
-        id: Date.now(),
+async function saveNewAnimalRecord(animalName, animalType, imagePath, formElement) {
+    const animal = {
         name: animalName,
         type: animalType,
         gender: document.getElementById("addGender").value,
@@ -863,33 +1021,56 @@ function saveNewAnimalRecord(animalName, animalType, imagePath, formElement) {
         text: document.getElementById("addText").value,
         care: document.getElementById("addCare").value,
         location: document.getElementById("addLocationSelect").value
-    });
+    };
 
-    saveAnimals();
+    const response = await fetch("/api/animals", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            name: animal.name,
+            type: animal.type,
+            age: animal.age,
+            gender: animal.gender,
+            speciesId: 1,
+            breedId: null,
+            adoptable: animal.adoptable,
+            image: imagePath,
+            intro: animal.intro,
+            description: animal.text,
+            care: animal.care,
+            location: animal.location
+        })
+    });
+    if (!response.ok) {
+        alert("Zvíře se nepodařilo uložit do databáze.");
+        return;
+    }
+    animalsData.push(await response.json());
     alert("Zvíře bylo úspěšně přidáno do databáze i s obrázkem!");
     formElement.reset();
     if (document.getElementById("animalGrid")) applyFilters();
 }
 
-function handleUpdateProfile(e) {
+async function handleUpdateProfile(e) {
     e.preventDefault();
     const newName = document.getElementById("editUserName").value.trim();
     if (newName && currentUser) {
+        const response = await fetch("/Profile/UpdateUsername", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username: newName })
+        });
+        if (!response.ok) { alert("Jméno se nepodařilo aktualizovat."); return; }
         currentUser.name = newName;
-        const dbUser = usersDatabase.find(u => u.email === currentUser.email);
-        if (dbUser) dbUser.name = newName;
-        saveUsersDb();
-        localStorage.setItem("hervas_user", JSON.stringify(currentUser));
         renderUserTransactions();
         alert("Jméno aktualizováno.");
     }
 }
 
-function deleteUserAccount() {
+async function deleteUserAccount() {
     if (confirm("Opravdu chcete smazat účet?")) {
-        usersDatabase = usersDatabase.filter(u => u.email !== currentUser.email);
-        saveUsersDb();
-        handleLogout();
+        const response = await fetch("/Profile/DeleteUserAccount", { method: "DELETE" });
+        if (response.ok) location.href = "/Home/Index";
     }
 }
 

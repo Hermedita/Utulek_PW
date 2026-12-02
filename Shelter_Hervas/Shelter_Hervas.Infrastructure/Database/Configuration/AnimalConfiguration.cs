@@ -10,12 +10,20 @@ public class AnimalConfiguration : IEntityTypeConfiguration<Animal>
     {
         builder.Property(an => an.Name)
             .HasMaxLength(100);
+
+        builder.Property(an => an.Type).HasMaxLength(50);
  
         builder.Property(an => an.Gender)
             .IsRequired(false);
  
         builder.Property(an => an.Adoptable)
             .IsRequired();
+
+        builder.Property(an => an.Image).HasMaxLength(500);
+        builder.Property(an => an.Intro).HasMaxLength(500);
+        builder.Property(an => an.Description).HasMaxLength(2000);
+        builder.Property(an => an.Care).HasMaxLength(500);
+        builder.Property(an => an.Location).HasMaxLength(250);
  
         builder.HasOne(an => an.Species)
             .WithMany(s => s.Animals)

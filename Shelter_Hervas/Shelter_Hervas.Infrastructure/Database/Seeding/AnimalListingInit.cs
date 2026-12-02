@@ -21,7 +21,7 @@ internal class AnimalListingInit
             Description = "Velká kočka",
             Image = "Shelter_Hervas/wwwroot/img/kocka/01.jpg",
             AnimalId = 1,
-            LocationId = 2
+            LocationId = 1
         });
         return animalListings;
 

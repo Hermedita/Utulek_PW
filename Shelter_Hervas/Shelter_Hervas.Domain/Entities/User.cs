@@ -5,7 +5,7 @@ using Shelter_Hervas.Domain.Entities.enums;
 namespace Shelter_Hervas.Domain.Entities;
 
 [Table(nameof(User))]
-public class User : Entity<int>
+public class User : Entity<int>, Interfaces.IUser<int>
 {
     public required RoleEnum Role { get; set; }
     

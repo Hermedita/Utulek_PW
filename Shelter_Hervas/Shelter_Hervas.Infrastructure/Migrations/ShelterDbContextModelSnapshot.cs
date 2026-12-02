@@ -102,9 +102,29 @@ namespace Shelter_Hervas.Infrastructure.Migrations
                     b.Property<int?>("BreedId")
                         .HasColumnType("int");
 
+                    b.Property<string>("Care")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("varchar(2000)");
+
                     b.Property<string>("Gender")
                         .HasMaxLength(20)
                         .HasColumnType("varchar(20)");
+
+                    b.Property<string>("Image")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<string>("Intro")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<string>("Location")
+                        .HasMaxLength(250)
+                        .HasColumnType("varchar(250)");
 
                     b.Property<string>("Name")
                         .HasMaxLength(100)
@@ -112,6 +132,10 @@ namespace Shelter_Hervas.Infrastructure.Migrations
 
                     b.Property<int>("SpeciesId")
                         .HasColumnType("int");
+
+                    b.Property<string>("Type")
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
 
                     b.HasKey("Id");
 
@@ -177,7 +201,7 @@ namespace Shelter_Hervas.Infrastructure.Migrations
                             Description = "Velká kočka",
                             Image = "Shelter_Hervas/wwwroot/img/kocka/01.jpg",
                             ListingStatus = "Active",
-                            LocationId = 2
+                            LocationId = 1
                         });
                 });
 
@@ -211,6 +235,37 @@ namespace Shelter_Hervas.Infrastructure.Migrations
                             BreedName = "Něvská maškaráda",
                             SpeciesId = 1
                         });
+                });
+
+            modelBuilder.Entity("Shelter_Hervas.Domain.Entities.ContactMessage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("varchar(254)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("varchar(2000)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ContactMessages");
                 });
 
             modelBuilder.Entity("Shelter_Hervas.Domain.Entities.Donation", b =>
