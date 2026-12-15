@@ -42,16 +42,20 @@ build_metadata.AdditionalFiles.TargetPath = QXJlYXNcTWFuYWdlclxWaWV3c1xfVmlld1N0
 build_metadata.AdditionalFiles.CssScope = 
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/Users/bagri/Documents/GitHub/Utulek_PW/Shelter_Hervas/Shelter_Hervas.Web/Areas/Admin/Views/Animal/index.cshtml]
-build_metadata.AdditionalFiles.TargetPath = QXJlYXNcQWRtaW5cVmlld3NcQW5pbWFsXGluZGV4LmNzaHRtbA==
-build_metadata.AdditionalFiles.CssScope = 
-
 [C:/Users/bagri/Documents/GitHub/Utulek_PW/Shelter_Hervas/Shelter_Hervas.Web/Areas/Admin/Views/_ViewImports.cshtml]
 build_metadata.AdditionalFiles.TargetPath = QXJlYXNcQWRtaW5cVmlld3NcX1ZpZXdJbXBvcnRzLmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
 [C:/Users/bagri/Documents/GitHub/Utulek_PW/Shelter_Hervas/Shelter_Hervas.Web/Areas/Admin/Views/_ViewStart.cshtml]
 build_metadata.AdditionalFiles.TargetPath = QXJlYXNcQWRtaW5cVmlld3NcX1ZpZXdTdGFydC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/bagri/Documents/GitHub/Utulek_PW/Shelter_Hervas/Shelter_Hervas.Web/Areas/Manager/Views/Manager/CreateAnimal.cshtml]
+build_metadata.AdditionalFiles.TargetPath = QXJlYXNcTWFuYWdlclxWaWV3c1xNYW5hZ2VyXENyZWF0ZUFuaW1hbC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/bagri/Documents/GitHub/Utulek_PW/Shelter_Hervas/Shelter_Hervas.Web/Areas/Security/Views/Account/Login.cshtml]
+build_metadata.AdditionalFiles.TargetPath = QXJlYXNcU2VjdXJpdHlcVmlld3NcQWNjb3VudFxMb2dpbi5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
 [C:/Users/bagri/Documents/GitHub/Utulek_PW/Shelter_Hervas/Shelter_Hervas.Web/Areas/Security/Views/_ViewImports.cshtml]
@@ -62,24 +66,16 @@ build_metadata.AdditionalFiles.CssScope =
 build_metadata.AdditionalFiles.TargetPath = QXJlYXNcU2VjdXJpdHlcVmlld3NcX1ZpZXdTdGFydC5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/Users/bagri/Documents/GitHub/Utulek_PW/Shelter_Hervas/Shelter_Hervas.Web/Areas/User/Views/_ViewImports.cshtml]
-build_metadata.AdditionalFiles.TargetPath = QXJlYXNcVXNlclxWaWV3c1xfVmlld0ltcG9ydHMuY3NodG1s
-build_metadata.AdditionalFiles.CssScope = 
-
-[C:/Users/bagri/Documents/GitHub/Utulek_PW/Shelter_Hervas/Shelter_Hervas.Web/Areas/User/Views/_ViewStart.cshtml]
-build_metadata.AdditionalFiles.TargetPath = QXJlYXNcVXNlclxWaWV3c1xfVmlld1N0YXJ0LmNzaHRtbA==
-build_metadata.AdditionalFiles.CssScope = 
-
-[C:/Users/bagri/Documents/GitHub/Utulek_PW/Shelter_Hervas/Shelter_Hervas.Web/Views/Account/Login.cshtml]
-build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQWNjb3VudFxMb2dpbi5jc2h0bWw=
-build_metadata.AdditionalFiles.CssScope = 
-
 [C:/Users/bagri/Documents/GitHub/Utulek_PW/Shelter_Hervas/Shelter_Hervas.Web/Views/Animal/Details.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQW5pbWFsXERldGFpbHMuY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
 [C:/Users/bagri/Documents/GitHub/Utulek_PW/Shelter_Hervas/Shelter_Hervas.Web/Views/Animal/Index.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQW5pbWFsXEluZGV4LmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/bagri/Documents/GitHub/Utulek_PW/Shelter_Hervas/Shelter_Hervas.Web/Views/Animal/_DonationScripts.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQW5pbWFsXF9Eb25hdGlvblNjcmlwdHMuY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
 [C:/Users/bagri/Documents/GitHub/Utulek_PW/Shelter_Hervas/Shelter_Hervas.Web/Views/Home/Adopce.cshtml]
@@ -96,6 +92,10 @@ build_metadata.AdditionalFiles.CssScope =
 
 [C:/Users/bagri/Documents/GitHub/Utulek_PW/Shelter_Hervas/Shelter_Hervas.Web/Views/Home/Privacy.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSG9tZVxQcml2YWN5LmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/bagri/Documents/GitHub/Utulek_PW/Shelter_Hervas/Shelter_Hervas.Web/Views/Home/_DonationScripts.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSG9tZVxfRG9uYXRpb25TY3JpcHRzLmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
 [C:/Users/bagri/Documents/GitHub/Utulek_PW/Shelter_Hervas/Shelter_Hervas.Web/Views/Shared/Error.cshtml]

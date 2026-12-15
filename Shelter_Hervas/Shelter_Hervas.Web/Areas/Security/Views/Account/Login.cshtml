@@ -1,0 +1,42 @@
+﻿@{
+    ViewData["Title"] = "Přihlášení / Registrace";
+}
+
+<style>
+    .validation-summary-errors {
+        max-width: 900px;
+        margin: 20px auto 0;
+        padding: 12px 16px;
+        background: #fbeaea;
+        border-left: 4px solid #b83232;
+        color: #b83232;
+        font-weight: bold;
+    }
+    .validation-summary-errors ul { margin: 0; padding-left: 18px; }
+</style>
+
+@* Shows errors added by AccountController (ModelState.AddModelError("", ...)) *@
+<div asp-validation-summary="All"></div>
+
+<div class="auth-container" style="margin-top: 30px;">
+    <div class="auth-box">
+        <h2>Přihlášení</h2>
+        @* The form tag helper adds the anti-forgery token that [ValidateAntiForgeryToken] requires *@
+        <form asp-area="Security" asp-controller="Account" asp-action="Login" method="post">
+            <input type="email" name="email" id="loginEmail" placeholder="E-mail" required>
+            <input type="password" name="password" placeholder="Heslo" required>
+            <button type="submit">Přihlásit se</button>
+        </form>
+    </div>
+
+    <div class="auth-box">
+        <h2>Registrace</h2>
+        <form asp-area="Security" asp-controller="Account" asp-action="Register" method="post">
+            <input type="text" name="username" id="regName" placeholder="Jméno a příjmení" required>
+            <input type="email" name="email" id="regEmail" placeholder="Váš e-mail" required>
+            <input type="password" name="password" id="regPassword" placeholder="Heslo" required>
+            <input type="password" name="passwordConfirmation" id="regPasswordConfirm" placeholder="Potvrzení hesla" required>
+            <button type="submit">Registrovat se</button>
+        </form>
+    </div>
+</div>

@@ -5,7 +5,7 @@
 <div class="filter-box">
     <div class="filter-group">
         <label>Druh zvířete</label>
-        <select id="filterType" onchange="applyFilters()">
+        <select id="filterSpecies" onchange="applyFilters()">
             <option value="all">Všechny druhy</option>
             <option value="Kočka">Kočky</option>
             <option value="Pes">Psi</option>
@@ -26,3 +26,144 @@
 
 <div class="animal-grid" id="animalGrid"></div>
 <div class="pagination" id="paginationControls"></div>
+
+<script>
+const animalsUrl  = '@Url.Action("GetAllAnimals", "Animal")';
+const listingsUrl = '@Url.Action("GetAnimalListings", "AnimalListing")';
+const detailUrl   = '@Url.Action("Details", "Animal")';
+
+const pageSize = 9;
+let catalogue = [];   // active listings joined with their animal
+
+async function loadCatalogue() {
+    const grid = document.getElementById("animalGrid");
+
+    try {
+        const [animalsRes, listingsRes] = await Promise.all([
+            fetch(animalsUrl),
+            fetch(`${listingsUrl}?onlyActive=true`)
+        ]);
+
+        if (!animalsRes.ok || !listingsRes.ok) {
+            throw new Error("Nepodařilo se načíst katalog.");
+        }
+
+        const animals = await animalsRes.json();
+        const listings = await listingsRes.json();
+
+        const animalsById = new Map(animals.map(a => [a.id, a]));
+
+        catalogue = listings
+            .filter(l => animalsById.has(l.animalId))
+            .map(l => {
+                const a = animalsById.get(l.animalId);
+                return {
+                    listingId: l.id,
+                    name: a.name,
+                    species: a.species,
+                    gender: a.gender,
+                    intro: l.intro,
+                    image: l.image
+                };
+            });
+
+        applyFilters(1);
+
+    } catch (error) {
+        console.error(error);
+        grid.textContent = "Nepodařilo se načíst zvířata.";
+    }
+}
+
+function matchesSpecies(animal, species) {
+    if (species === "all") return true;
+
+    const value = (animal.species || "").toLowerCase();
+
+    if (species === "Jine") {
+        return value !== "kočka" && value !== "pes";
+    }
+
+    return value === species.toLowerCase();
+}
+
+function applyFilters(page = 1) {
+    const species = document.getElementById("filterSpecies").value;
+    const gender = document.getElementById("filterGender").value;
+
+    const filtered = catalogue.filter(animal =>
+        matchesSpecies(animal, species) &&
+        (gender === "all" ||
+            (animal.gender || "").toLowerCase() === gender.toLowerCase())
+    );
+
+    const totalPages = Math.ceil(filtered.length / pageSize);
+    const current = Math.min(Math.max(page, 1), Math.max(totalPages, 1));
+
+    const start = (current - 1) * pageSize;
+
+    renderAnimals(filtered.slice(start, start + pageSize));
+    renderPagination(totalPages, current);
+}
+
+function renderAnimals(animals) {
+    const grid = document.getElementById("animalGrid");
+    grid.replaceChildren();
+
+    if (!animals || animals.length === 0) {
+        grid.textContent = "Momentálně zde nejsou žádná zvířata.";
+        return;
+    }
+
+    animals.forEach(animal => {
+        const card = document.createElement("article");
+        card.className = "animal-card";
+
+        const image = document.createElement("img");
+        image.src = animal.image || "/images/no-image.png";
+        image.alt = animal.name || "Zvíře";
+
+        const content = document.createElement("div");
+
+        const name = document.createElement("h3");
+        name.textContent = animal.name || "Bez jména";
+
+        const description = document.createElement("p");
+        description.textContent = animal.intro || "";
+
+        const details = document.createElement("a");
+        details.href = `${detailUrl}?id=${animal.listingId}`;
+        details.textContent = "Více informací";
+
+        content.append(name, description, details);
+        card.append(image, content);
+        grid.appendChild(card);
+    });
+}
+
+function renderPagination(totalPages, currentPage) {
+    const container = document.getElementById("paginationControls");
+    container.replaceChildren();
+
+    if (totalPages <= 1) return;
+
+    for (let i = 1; i <= totalPages; i++) {
+        const button = document.createElement("button");
+
+        button.textContent = i;
+        button.className = i === currentPage ? "active" : "";
+        button.addEventListener("click", () => applyFilters(i));
+
+        container.appendChild(button);
+    }
+}
+
+function resetFilters() {
+    document.getElementById("filterSpecies").value = "all";
+    document.getElementById("filterGender").value = "all";
+
+    applyFilters(1);
+}
+
+document.addEventListener("DOMContentLoaded", loadCatalogue);
+</script>

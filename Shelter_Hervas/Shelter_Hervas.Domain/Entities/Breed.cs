@@ -7,10 +7,7 @@ namespace Shelter_Hervas.Domain.Entities;
 public class Breed : Entity<int>
 {
     public required string BreedName { get; set; }
-    
     public int SpeciesId { get; set; }
     public Species Species { get; set; } = null!;
-    
     public ICollection<Animal> Animals { get; set; } = new List<Animal>();
-
 }

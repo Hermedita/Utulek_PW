@@ -1,11 +1,50 @@
 ﻿@{
-    ViewData["Title"] = "Detail zvířete";
+ViewData["Title"] = "Detail zvířete";
 }
 
 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
     <a asp-controller="Animal" asp-action="Index" class="back-button" style="margin: 0;">← Zpět na katalog</a>
     <div id="detailStaffActions" class="hidden" style="display: flex; gap: 8px; flex-wrap: wrap;"></div>
 </div>
+
+@*<style>
+    .animal-detail {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 35px;
+
+        max-width: 1100px;
+        width: 100%;
+        margin: 30px auto;
+
+        align-items: start;
+        box-sizing: border-box;
+        padding: 0 15px;
+    }
+
+    .detail-photo {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .detail-photo img {
+        width: 100%;
+        height: 450px;
+        object-fit: cover;
+        display: block;
+    }
+
+    .detail-content {
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+
+    .detail-photo img {
+        height: 300px;
+    }
+    
+</style>*@
 
 <div class="animal-detail">
     <div class="detail-photo" id="detailPhoto"></div>
@@ -55,3 +94,142 @@
         </form>
     </div>
 </div>
+<script>
+    const listingId = @ViewBag.ListingId;
+
+    const listingUrl = '@Url.Action("GetListingById", "AnimalListing")';
+    const animalUrl  = '@Url.Action("GetAnimalById", "Animal")';
+    const locationsUrl = '@Url.Action("GetLocations", "Location")';
+
+    const STATUS_LABELS = { Active: "Aktivní", Inactive: "Neaktivní" };
+    const adoptionRequestUrl = '@Url.Action("CreateAdoptionRequest", "AdoptionRequest")';
+
+    let currentAnimal = null;
+
+    // --- virtual adoption (amount -> payment -> donation, see _DonationScripts) ---
+    function openVirtualAdoptionModal() {
+        document.getElementById("adoptText").textContent =
+            `Chcete podpořit zvíře ${currentAnimal ? currentAnimal.name : "HERVAS"}? Zvolte částku:`;
+        document.getElementById("adoptionModal").classList.add("show");
+    }
+
+    function closeAdoptionModal() {
+        document.getElementById("adoptionModal").classList.remove("show");
+    }
+
+    async function chooseAmount(amount) {
+        closeAdoptionModal();
+        await generalAdoption(amount);
+    }
+
+    // --- real adoption request ---
+    function openRealAdoptionModal() {
+        document.getElementById("realAdoptText").textContent =
+            `Podáváte žádost o reálnou adopci zvířete ${currentAnimal ? currentAnimal.name : ""}.`;
+        document.getElementById("realAdoptionModal").classList.add("show");
+    }
+
+    function closeRealAdoptionModal() {
+        document.getElementById("realAdoptionModal").classList.remove("show");
+    }
+
+    async function submitRealAdoption(event) {
+        event.preventDefault();
+        if (!currentAnimal) return;
+
+        try {
+            // CreateAdoptionRequest only accepts animalId, so the motivation text is not sent
+            await postForm(adoptionRequestUrl, { animalId: currentAnimal.id });
+            closeRealAdoptionModal();
+            document.getElementById("realAdoptMotivation").value = "";
+            alert("Žádost o reálnou adopci byla odeslána ke schválení.");
+        } catch (error) {
+            console.error(error);
+            alert(error.message || "Žádost se nepodařilo odeslat.");
+        }
+    }
+
+    async function loadAnimalDetail() {
+        try {
+            // 1) listing -> gives animalId, intro, description, care, image, status, location
+            const listingRes = await fetch(`${listingUrl}?listingId=${listingId}`);
+            if (!listingRes.ok) {
+                throw new Error("Inzerát se nepodařilo načíst.");
+            }
+            const listing = await listingRes.json();
+
+            // 2) animal -> gives name, type, gender, adoptable
+            const animalRes = await fetch(`${animalUrl}?animalId=${listing.animalId}`);
+            if (!animalRes.ok) {
+                throw new Error("Zvíře se nepodařilo načíst.");
+            }
+            const animal = await animalRes.json();
+            currentAnimal = animal;
+
+            document.getElementById("detailName").textContent =
+                animal.name || "Bez jména";
+
+            document.getElementById("detailTypeGender").textContent =
+                `${animal.type || ""} · ${animal.gender || ""}`;
+
+            document.getElementById("detailIntro").textContent =
+                listing.intro || "";
+
+            document.getElementById("detailText").textContent =
+                listing.description || "";
+
+            document.getElementById("detailCare").textContent =
+                listing.care || "";
+
+            // GetLocations returns { id, place }; a failure here should not break the page
+            let placeName = "";
+            try {
+                const locationsRes = await fetch(locationsUrl);
+                if (locationsRes.ok) {
+                    const locations = await locationsRes.json();
+                    const location = locations.find(l => l.id === listing.locationId);
+                    placeName = location ? location.place : "";
+                }
+            } catch (locationError) {
+                console.error(locationError);
+            }
+
+            document.getElementById("detailLocation").textContent =
+                placeName || "Lokalita není uvedena.";
+
+            document.getElementById("detailStatusBadge").textContent =
+                STATUS_LABELS[listing.listingStatus] || listing.listingStatus;
+
+            const photo = document.getElementById("detailPhoto");
+            photo.replaceChildren();
+            photo.style.backgroundImage = "none";
+
+            if (listing.image) {
+                const img = document.createElement("img");
+                img.src = listing.image;
+                img.alt = animal.name || "Zvíře";
+                photo.appendChild(img);
+            }
+
+            const available = listing.listingStatus === "Active";
+
+            document.getElementById("adoptionButtonsContainer")
+                .classList.toggle("hidden", !available);
+
+            document.getElementById("adoptionUnavailableNotice")
+                .classList.toggle("hidden", available);
+
+            document.getElementById("btnRealAdoption")
+                .classList.toggle("hidden", !animal.adoptable);
+
+        } catch (error) {
+            console.error(error);
+            document.getElementById("detailName").textContent =
+                "Zvíře se nepodařilo načíst.";
+        }
+    }
+
+    document.addEventListener("DOMContentLoaded", loadAnimalDetail);
+</script>
+
+<partial name="_DonationScripts" />

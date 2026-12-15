@@ -26,22 +26,3 @@ public class PaymentConfiguration : IEntityTypeConfiguration<Payment>
             .IsRequired();
     }
 }
-
-/*
-        modelBuilder.Entity<Payment>(entity =>
-        {
-            entity.Property(p => p.PayMethod)
-                .HasMaxLength(30)
-                .IsRequired();
-
-            entity.Property(p => p.PayDate)
-                .IsRequired();
-
-            entity.Property(p => p.Price)
-                .HasPrecision(18, 2)
-                .IsRequired();
-
-            entity.Property(p => p.PaymentStatus)
-                .IsRequired();
-        });
-*/

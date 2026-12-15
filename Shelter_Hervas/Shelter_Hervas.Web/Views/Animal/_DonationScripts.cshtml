@@ -1,0 +1,86 @@
+﻿@Html.AntiForgeryToken()
+
+<script>
+const donationConfig = {
+    createPaymentUrl: '@Url.Action("CreatePayment", "Payment")',
+    updateStatusUrl:  '@Url.Action("UpdatePaymentStatus", "Payment")',
+    createDonationUrl:'@Url.Action("CreateDonation", "Donation")',
+    loginUrl:         '@Url.Action("Login", "Account")',
+    
+    priceField: "Price",
+    payMethodField: "PayMethod",
+    payMethodValue: "Card"
+};
+
+let donationBusy = false;
+
+async function postForm(url, fields) {
+    const tokenInput = document.querySelector('input[name="__RequestVerificationToken"]');
+    const body = new URLSearchParams({
+        ...fields,
+        __RequestVerificationToken: tokenInput ? tokenInput.value : ""
+    });
+
+    const response = await fetch(url, { method: "POST", body });
+
+    if (response.redirected || response.status === 401) {
+        window.location.href = donationConfig.loginUrl;
+        throw new Error("Pro příspěvek se prosím přihlaste.");
+    }
+
+    if (!response.ok) {
+        throw new Error((await response.text()) || "Požadavek se nezdařil.");
+    }
+
+    return response;
+}
+
+async function generalAdoption(amount) {
+    amount = Number(amount);
+
+    if (!Number.isInteger(amount) || amount < 1) {
+        alert("Zadejte platnou částku (celé číslo větší než 0).");
+        return false;
+    }
+
+    if (donationBusy) return false;
+    donationBusy = true;
+
+    try {
+        // 1) create the payment
+        const paymentRes = await postForm(donationConfig.createPaymentUrl, {
+            [donationConfig.priceField]: amount,
+            [donationConfig.payMethodField]: donationConfig.payMethodValue
+        });
+        const payment = await paymentRes.json();
+
+        // 2) mark it paid.
+        await postForm(donationConfig.updateStatusUrl, {
+            paymentId: payment.id,
+            status: "Success"
+        });
+
+        // 3) record the donation for the logged-in user
+        await postForm(donationConfig.createDonationUrl, {
+            paymentId: payment.id
+        });
+
+        alert(`Děkujeme za váš příspěvek ${amount} Kč!`);
+        return true;
+
+    } catch (error) {
+        console.error(error);
+        alert(error.message || "Příspěvek se nepodařilo odeslat.");
+        return false;
+    } finally {
+        donationBusy = false;
+    }
+}
+
+async function submitCustomGeneralAdoption() {
+    const input = document.getElementById("customGeneralAmountInput");
+    const ok = await generalAdoption(input.value);
+
+    if (ok) input.value = "";
+}
+</script>

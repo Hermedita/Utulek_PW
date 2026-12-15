@@ -126,6 +126,10 @@
                         </select>
                     </div>
                     <div class="filter-group">
+                        <label>Species (z databáze)</label>
+                        <select id="addSpeciesSelect" required></select>
+                    </div>
+                    <div class="filter-group">
                         <label>Pohlaví</label>
                         <select id="addGender">
                             <option value="Samec">Samec</option>
@@ -135,13 +139,13 @@
                     </div>
                     <div class="filter-group">
                         <label>Věk (roky)</label>
-                        <input type="number" id="addAge" min="0" required>
+                        <input type="number" id="addAge" min="0" max="150" required>
                     </div>
                     <div class="filter-group">
                         <label>Status</label>
                         <select id="addStatus">
-                            <option value="Active">Aktivní</option>
-                            <option value="Inactive">Neaktivní</option>
+                            <option value="Active">ON</option>
+                            <option value="Inactive">OFF</option>
                         </select>
                     </div>
                     <div class="filter-group">
@@ -174,3 +178,488 @@
         </div>
     </section>
 </main>
+@Html.AntiForgeryToken()
+
+<style>
+    .tx-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+              padding: 10px 14px; border: 1px solid #ddd; margin-bottom: 8px; background: #fff; }
+    .tx-row .tx-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tx-row button { border: 0; padding: 7px 12px; cursor: pointer; color: #fff; font-weight: bold; }
+    .location-chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; background: #eee; }
+    .location-chip button { border: 0; background: transparent; color: #b83232; cursor: pointer; font-weight: bold; }
+</style>
+
+<script>
+const urls = {
+    login:               '@Url.Action("Login", "Account", new { area = "Security" })',
+    logout:              '@Url.Action("Logout", "Account", new { area = "Security" })',
+    home:                '@Url.Action("Index", "Home", new { area = "" })',
+
+    currentUser:         '@Url.Action("GetCurrentUser", "User", new { area = "Security" })',
+    updateUsername:      '@Url.Action("UpdateUsername", "User", new { area = "Security" })',
+    deleteAccount:       '@Url.Action("DeleteUserAccount", "User", new { area = "Security" })',
+    getUsers:            '@Url.Action("GetUsers", "User", new { area = "Security" })',
+    updateUserRole:      '@Url.Action("UpdateUserRole", "User", new { area = "Security" })',
+
+    myDonations:         '@Url.Action("GetDonationsByUser", "Donation", new { area = "" })',
+    myRequests:          '@Url.Action("FilterAdoptionRequestByUser", "AdoptionRequest", new { area = "" })',
+    allRequests:         '@Url.Action("GetAdoptionRequests", "AdoptionRequest", new { area = "" })',
+    allAnimals:          '@Url.Action("GetAllAnimals", "Animal", new { area = "" })',
+
+    allDonations:        '@Url.Action("GetAllDonations", "Manager", new { area = "Manager" })',
+    updateRequestStatus: '@Url.Action("UpdateRequestStatus", "Manager", new { area = "Manager" })',
+    createLocation:      '@Url.Action("CreateLocation", "Manager", new { area = "Manager" })',
+    deleteLocation:      '@Url.Action("DeleteLocation", "Manager", new { area = "Manager" })',
+    createAnimal:        '@Url.Action("CreateAnimal", "Manager", new { area = "Manager" })',
+    createListing:       '@Url.Action("CreateAnimalListing", "Manager", new { area = "Manager" })',
+    species:                '@Url.Action("GetSpecies", "BreedAndSpecies", new { area = "" })',
+
+    locations:           '@Url.Action("GetLocations", "Location", new { area = "" })',
+    messages:            '@Url.Action("GetContactMessages", "Message", new { area = "" })',
+    deleteMessage:       '@Url.Action("DeleteContactMessage", "Message", new { area = "" })',
+    uploadImage:            '@Url.Action("UploadImage", "Manager", new { area = "Manager" })',
+};
+
+// ASSUMPTIONS - adjust if your enums use other names
+const ROLES = ["User", "Manager", "Admin"];
+const STATUS_LABELS = { Processing: "Čeká na vyřízení", Accepted: "Schváleno", Rejected: "Zamítnuto" };
+const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+
+let me = null;
+let animalNames = new Map();
+let myDonations = [];
+let myRequests = [];
+let managerRequests = [];
+let managerDonations = [];
+let locations = [];
+
+// ---------- helpers ----------
+
+function el(tag, { text, className, onClick } = {}, ...children) {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    if (className) node.className = className;
+    if (onClick) node.addEventListener("click", onClick);
+    node.append(...children);
+    return node;
+}
+
+function fail(error) {
+    console.error(error);
+    alert(error.message || "Operace se nezdařila.");
+}
+
+function formatDate(value) {
+    return value ? new Date(value).toLocaleString("cs-CZ") : "";
+}
+
+async function request(url, options) {
+    const response = await fetch(url, options);
+
+    if (response.redirected || response.status === 401) {
+        window.location.href = urls.login;
+        throw new Error("Přihlaste se prosím.");
+    }
+    if (!response.ok) {
+        throw new Error((await response.text()) || "Požadavek se nezdařil.");
+    }
+    return response;
+}
+
+async function getJson(url) {
+    return (await request(url)).json();
+}
+
+function antiForgeryToken() {
+    const input = document.querySelector('input[name="__RequestVerificationToken"]');
+    return input ? input.value : "";
+}
+
+function post(url, fields = {}) {
+    const body = new URLSearchParams({ ...fields, __RequestVerificationToken: antiForgeryToken() });
+    return request(url, { method: "POST", body });
+}
+
+async function uploadImage(file) {
+    const body = new FormData();
+    body.append("file", file);
+    body.append("__RequestVerificationToken", antiForgeryToken());
+    const res = await request(urls.uploadImage, { method: "POST", body });
+    return (await res.json()).path;
+}
+
+function readAsDataUrl(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error("Obrázek se nepodařilo načíst."));
+        reader.readAsDataURL(file);
+    });
+}
+
+function emptyMessage(text) {
+    return el("p", { text, className: "empty-note" });
+}
+
+// ---------- tabs ----------
+
+function switchProfileTab(name) {
+    ["transactions", "settings", "manager", "messages", "adminRoles"].forEach(tab => {
+        const cap = tab.charAt(0).toUpperCase() + tab.slice(1);
+        document.getElementById(`tabContent${cap}`).classList.toggle("hidden", tab !== name);
+        document.getElementById(`tabBtn${cap}`).classList.toggle("active", tab === name);
+    });
+
+    if (name === "manager") loadManagerData().catch(fail);
+    if (name === "messages") loadMessages().catch(fail);
+    if (name === "adminRoles") loadAdminData().catch(fail);
+}
+
+// ---------- header + account ----------
+
+function isStaff() { return me && (me.role === "Manager" || me.role === "Admin"); }
+function isAdmin() { return me && me.role === "Admin"; }
+
+function renderHeader() {
+    document.getElementById("profileName").textContent = me.userName || "Vítejte";
+    document.getElementById("profileEmail").textContent = me.email || "";
+    document.getElementById("profileRoleBadge").textContent = (me.role || "").toUpperCase();
+    document.getElementById("editUserName").value = me.userName || "";
+
+    document.getElementById("tabBtnManager").classList.toggle("hidden", !isStaff());
+    document.getElementById("tabBtnMessages").classList.toggle("hidden", !isStaff());
+    document.getElementById("tabBtnAdminRoles").classList.toggle("hidden", !isStaff());
+
+    // role management is admin-only; locations and "add animal" are for managers too
+    document.getElementById("adminUsersList").closest(".manager-sub-section")
+        .classList.toggle("hidden", !isAdmin());
+}
+
+async function handleUpdateProfile(event) {
+    event.preventDefault();
+    const newUsername = document.getElementById("editUserName").value.trim();
+
+    try {
+        await post(urls.updateUsername, { newUsername });
+        me.userName = newUsername;
+        renderHeader();
+        alert("Jméno bylo změněno.");
+    } catch (error) { fail(error); }
+}
+
+async function deleteUserAccount() {
+    if (!confirm("Opravdu chcete účet trvale smazat? Tuto akci nelze vrátit.")) return;
+
+    try {
+        await post(urls.deleteAccount, { userId: me.id });
+        window.location.href = urls.home;
+    } catch (error) { fail(error); }
+}
+
+async function handleLogout() {
+    try {
+        await fetch(urls.logout, {
+            method: "POST",
+            body: new URLSearchParams({ __RequestVerificationToken: antiForgeryToken() })
+        });
+    } catch (error) {
+        console.error(error);
+    }
+    window.location.href = urls.home;
+}
+
+// ---------- my transactions ----------
+
+async function loadUserTransactions() {
+    const [donations, requests] = await Promise.all([
+        getJson(urls.myDonations),
+        getJson(urls.myRequests)
+    ]);
+    myDonations = donations;
+    myRequests = requests;
+    renderUserTransactions();
+}
+
+function renderUserTransactions() {
+    const type = document.getElementById("filterTxType").value;
+    const dir = document.getElementById("filterTxSort").value === "newest" ? -1 : 1;
+    const list = document.getElementById("userTransactionsList");
+    list.replaceChildren();
+
+    const rows = [];
+
+    if (type !== "adoption") {
+        [...myDonations].sort((a, b) => (a.id - b.id) * dir).forEach(d => {
+            rows.push(el("div", { className: "tx-row" },
+                el("strong", { text: `Příspěvek #${d.id}` }),
+                el("span", { text: `Platba #${d.paymentId}` })));
+        });
+    }
+
+    if (type !== "payment") {
+        [...myRequests]
+            .sort((a, b) => (new Date(a.requestStatusChangedAt) - new Date(b.requestStatusChangedAt)) * dir)
+            .forEach(r => {
+                const animal = animalNames.get(r.animalId) || `Zvíře #${r.animalId}`;
+                rows.push(el("div", { className: "tx-row" },
+                    el("strong", { text: `Žádost o adopci: ${animal}` }),
+                    el("span", { text: `${STATUS_LABELS[r.requestStatus] || r.requestStatus} · ${formatDate(r.requestStatusChangedAt)}` })));
+            });
+    }
+
+    if (rows.length === 0) {
+        list.append(emptyMessage("Zatím zde nejsou žádné záznamy."));
+        return;
+    }
+    list.append(...rows);
+}
+
+// ---------- manager panel ----------
+
+async function loadManagerData() {
+    const [requests, donations, animals] = await Promise.all([
+        getJson(urls.allRequests),
+        getJson(urls.allDonations),
+        getJson(urls.allAnimals)
+    ]);
+    managerRequests = requests;
+    managerDonations = donations;
+    animals.forEach(a => animalNames.set(a.id, a.name));
+    renderManagerRequests();
+}
+
+function renderManagerRequests() {
+    const type = document.getElementById("filterManagerType").value;
+    const status = document.getElementById("filterManagerStatus").value;
+    const list = document.getElementById("managerRequestsList");
+    list.replaceChildren();
+
+    const rows = [];
+
+    if (type !== "payment") {
+        managerRequests
+            .filter(r => status === "all" || r.requestStatus === status)
+            .forEach(r => {
+                const animal = animalNames.get(r.animalId) || `Zvíře #${r.animalId}`;
+                const actions = el("div", { className: "tx-actions" });
+
+                if (r.requestStatus !== "Accepted") {
+                    actions.append(el("button", { text: "Schválit",
+                        onClick: () => setRequestStatus(r.id, "Accepted") }));
+                    actions.lastChild.style.background = "#2a7b4c";
+                }
+                if (r.requestStatus !== "Rejected") {
+                    actions.append(el("button", { text: "Zamítnout",
+                        onClick: () => setRequestStatus(r.id, "Rejected") }));
+                    actions.lastChild.style.background = "#b83232";
+                }
+
+                rows.push(el("div", { className: "tx-row" },
+                    el("div", {},
+                        el("strong", { text: `Žádost #${r.id} · ${animal}` }),
+                        el("div", { text: `Uživatel #${r.userId} · ${STATUS_LABELS[r.requestStatus] || r.requestStatus} · ${formatDate(r.requestStatusChangedAt)}` })),
+                    actions));
+            });
+    }
+
+    if (type !== "adoption" && status === "all") {
+        managerDonations.forEach(d => {
+            rows.push(el("div", { className: "tx-row" },
+                el("strong", { text: `Příspěvek #${d.id}` }),
+                el("span", { text: `Uživatel #${d.userId}` })));
+        });
+    }
+
+    if (rows.length === 0) {
+        list.append(emptyMessage("Žádné záznamy neodpovídají filtru."));
+        return;
+    }
+    list.append(...rows);
+}
+
+async function setRequestStatus(requestId, newStatus) {
+    try {
+        await post(urls.updateRequestStatus, { requestId, newStatus });
+        await loadManagerData();
+    } catch (error) { fail(error); }
+}
+
+// ---------- contact messages ----------
+
+async function loadMessages() {
+    const messages = await getJson(urls.messages);
+    const list = document.getElementById("adminMessagesList");
+    list.replaceChildren();
+
+    if (!messages || messages.length === 0) {
+        list.append(emptyMessage("Zatím nepřišly žádné zprávy."));
+        return;
+    }
+
+    messages.forEach(m => {
+        const text = m.text ?? m.Text ?? JSON.stringify(m);
+        const when = formatDate(m.createdAt ?? m.created ?? m.date ?? m.sentAt);
+        const sender = m.userId !== undefined ? `Uživatel #${m.userId}` : "";
+
+        list.append(el("div", { className: "tx-row" },
+            el("div", {},
+                el("strong", { text: [sender, when].filter(Boolean).join(" · ") || `Zpráva #${m.id}` }),
+                el("div", { text })),
+            el("div", { className: "tx-actions" },
+                el("button", { text: "Smazat", onClick: () => removeMessage(m.id) }))));
+        list.lastChild.querySelector("button").style.background = "#b83232";
+    });
+}
+
+async function removeMessage(id) {
+    if (!confirm("Smazat tuto zprávu?")) return;
+    try {
+        await post(urls.deleteMessage, { id });
+        await loadMessages();
+    } catch (error) { fail(error); }
+}
+
+// ---------- administration ----------
+async function loadAdminData() {
+    await loadLocations();
+    await loadSpecies();
+    if (isAdmin()) await loadUsers();
+}
+
+async function loadSpecies() {
+    const species = await getJson(urls.species);
+    document.getElementById("addSpeciesSelect")
+        .replaceChildren(...species.map(s => new Option(s.name, s.id)));
+}
+
+async function loadLocations() {
+    locations = await getJson(urls.locations);
+
+    const chips = document.getElementById("adminLocationsList");
+    chips.replaceChildren();
+    locations.forEach(l => {
+        chips.append(el("span", { className: "location-chip" },
+            el("span", { text: l.place }),
+            el("button", { text: "×", onClick: () => removeLocation(l.id) })));
+    });
+    if (locations.length === 0) chips.append(emptyMessage("Zatím nejsou žádné lokality."));
+
+    const select = document.getElementById("addLocationSelect");
+    select.replaceChildren(...locations.map(l => new Option(l.place, l.id)));
+}
+
+async function handleAddLocation(event) {
+    event.preventDefault();
+    const input = document.getElementById("newLocationInput");
+
+    try {
+        await post(urls.createLocation, { place: input.value.trim() });
+        input.value = "";
+        await loadLocations();
+    } catch (error) { fail(error); }
+}
+
+async function removeLocation(locationId) {
+    if (!confirm("Smazat lokalitu?")) return;
+    try {
+        await post(urls.deleteLocation, { locationId });
+        await loadLocations();
+    } catch (error) { fail(error); }
+}
+
+async function loadUsers() {
+    const users = await getJson(urls.getUsers);
+    const list = document.getElementById("adminUsersList");
+    list.replaceChildren();
+
+    users.forEach(u => {
+        const select = document.createElement("select");
+        const roles = ROLES.includes(u.role) ? ROLES : [...ROLES, u.role];
+        roles.forEach(r => select.append(new Option(r, r, false, r === u.role)));
+
+        const save = el("button", { text: "Uložit roli", onClick: async () => {
+            try {
+                await post(urls.updateUserRole, { userId: u.id, newRole: select.value });
+                alert("Role byla změněna.");
+            } catch (error) { fail(error); }
+        }});
+        save.style.background = "#555";
+
+        list.append(el("div", { className: "tx-row" },
+            el("div", {},
+                el("strong", { text: u.userName }),
+                el("div", { text: u.email })),
+            el("div", { className: "tx-actions" }, select, save)));
+    });
+}
+
+async function handleAddAnimal(event) {
+    event.preventDefault();
+    const submit = event.target.querySelector("button[type=submit]");
+    const value = id => {
+        const node = document.getElementById(id);
+        if (!node) throw new Error(`Chybí element #${id}`);
+        return node.value;
+    };
+    submit.disabled = true;
+    try {
+        const locationId = value("addLocationSelect");
+        const speciesId = value("addSpeciesSelect");
+        if (!locationId) throw new Error("Nejdřív přidejte lokalitu.");
+        if (!speciesId) throw new Error("Nejdřív přidejte druh.");
+
+        let image = "";
+        const file = document.getElementById("addImgFile").files[0];
+        if (file) {
+            if (file.size > MAX_IMAGE_BYTES) throw new Error("Obrázek je příliš velký (max 2 MB).");
+            image = await uploadImage(file);
+        }
+
+        let animal;
+        try {
+            animal = await (await post(urls.createAnimal, {
+                Name: value("addName"),
+                Type: value("addType"),
+                Gender: value("addGender"),
+                Age: value("addAge"),
+                SpeciesId: speciesId,
+                Adoptable: value("addAdoptable")
+            })).json();
+        } catch (e) {
+            throw new Error("Zvíře: " + e.message);
+        }
+
+        try {
+            await post(urls.createListing, {
+                AnimalId: animal.id,
+                LocationId: locationId,
+                ListingStatus: value("addStatus"),
+                Intro: value("addIntro"),
+                Description: value("addText"),
+                Care: value("addCare"),
+                Image: image
+            });
+        } catch (e) {
+            throw new Error(`Zvíře #${animal.id} vzniklo, ale inzerát ne: ${e.message}`);
+        }
+    } finally {
+        submit.disabled = false;
+    }
+}
+
+// ---------- start ----------
+
+document.addEventListener("DOMContentLoaded", async () => {
+    try {
+        me = await getJson(urls.currentUser);
+        renderHeader();
+
+        const animals = await getJson(urls.allAnimals);
+        animals.forEach(a => animalNames.set(a.id, a.name));
+
+        await loadUserTransactions();
+    } catch (error) {
+        console.error(error);
+    }
+});
+</script>

@@ -1,4 +1,4 @@
-﻿using Shelter_Hervas.Domain.Repository;
+﻿using Shelter_Hervas.Domain.Entities.Interfaces;
 
 namespace Shelter_Hervas.Domain.Entities
 {

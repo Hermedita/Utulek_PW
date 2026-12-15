@@ -1,6 +1,8 @@
-﻿namespace Shelter_Hervas.Domain.Entities.Interfaces.Repository;
+﻿using Shelter_Hervas.Domain.Entities.Interfaces;
 
-public interface IPaymentRepository
+namespace Shelter_Hervas.Domain.Entities.Interfaces.Repository;
+
+public interface IPaymentRepository : IRepository<Payment,  int>
 {
-    
+    Task<int> SaveChangesAsync(CancellationToken ct = default);
 }

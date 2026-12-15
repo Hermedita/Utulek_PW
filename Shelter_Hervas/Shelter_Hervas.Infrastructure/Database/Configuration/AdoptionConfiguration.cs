@@ -14,19 +14,4 @@ public class AdoptionConfiguration : IEntityTypeConfiguration<Adoption>
             .OnDelete(DeleteBehavior.Restrict)
             .IsRequired();
     }
-    
 }
-
-
-/*
-//////////////////////////////////////////////////////////////////////
-//Adoption
-modelBuilder.Entity<Adoption>(entity =>
-{
-    entity.HasOne(ad => ad.AdoptionRequest)
-        .WithOne(ar => ar.Adoption)
-        .HasForeignKey<Adoption>(ad => ad.AdoptionRequestId)
-        .OnDelete(DeleteBehavior.Restrict)
-        .IsRequired();  // is required
-});
-*/

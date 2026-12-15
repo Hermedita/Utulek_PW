@@ -8,15 +8,9 @@ namespace Shelter_Hervas.Domain.Entities;
 public class Payment : Entity<int>
 {
     public required string PayMethod { get; set; }
-    
     public required DateTime PayDate { get; set; }
-    
     public required decimal Price { get; set; }
-    
     public required PaymentStatus PaymentStatus { get; set; }
-    
     public required bool Refund { get; set; }
-    
     public Donation? Donation { get; set; }
-
 }

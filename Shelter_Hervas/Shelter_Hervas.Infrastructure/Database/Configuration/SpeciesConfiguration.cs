@@ -16,14 +16,3 @@ public class SpeciesConfiguration : IEntityTypeConfiguration<Species>
             .IsUnique();
     }
 }
-
-/*
-        modelBuilder.Entity<Species>(entity =>
-        {
-            entity.Property(s => s.SpeciesName)
-                .IsRequired()
-                .HasMaxLength(100);
-            entity.HasIndex(s => s.SpeciesName)
-                .IsUnique();
-        });
-*/

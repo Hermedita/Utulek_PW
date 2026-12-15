@@ -1,9 +1,10 @@
-﻿using Shelter_Hervas.Domain.Entities;
+using Shelter_Hervas.Domain.Entities;
 
 namespace Shelter_Hervas.Infrastructure.Database.Seeding
 {
     internal class AdoptionInit
     {
+        // One Adoption for the Accepted request (id 3, Jan -> Bella).
         public IList<Adoption> GetAdoption1()
         {
             IList<Adoption> adoptions = new List<Adoption>();
@@ -11,12 +12,10 @@ namespace Shelter_Hervas.Infrastructure.Database.Seeding
             adoptions.Add(new Adoption
             {
                 Id = 1,
-                AdoptionRequestId = 1
+                AdoptionRequestId = 3
             });
 
             return adoptions;
         }
     }
 }
-            // Id: int (PK)
-            // AdoptionRequestId: int (FK) (M)

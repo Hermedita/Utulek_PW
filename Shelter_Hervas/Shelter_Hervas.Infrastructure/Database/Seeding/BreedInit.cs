@@ -1,4 +1,4 @@
-﻿using Shelter_Hervas.Domain.Entities;
+using Shelter_Hervas.Domain.Entities;
 
 namespace Shelter_Hervas.Infrastructure.Database.Seeding
 {
@@ -11,14 +11,39 @@ namespace Shelter_Hervas.Infrastructure.Database.Seeding
             breeds.Add(new Breed
             {
                 Id = 1,
-                BreedName = "Něvská maškaráda",
-                SpeciesId = 1
+                BreedName = "Teriér",
+                SpeciesId = 2 // Pes
             });
-            
+
+            breeds.Add(new Breed
+            {
+                Id = 2,
+                BreedName = "Ovčák",
+                SpeciesId = 2 // Pes
+            });
+
+            breeds.Add(new Breed
+            {
+                Id = 3,
+                BreedName = "Korela",
+                SpeciesId = 3 // Papoušek
+            });
+
+            breeds.Add(new Breed
+            {
+                Id = 4,
+                BreedName = "Africký",
+                SpeciesId = 4 // Slon
+            });
+
+            breeds.Add(new Breed
+            {
+                Id = 5,
+                BreedName = "Zakrslý",
+                SpeciesId = 6 // Králík
+            });
+
             return breeds;
         }
     }
 }
-// Id: int (PK)
-// BreedName: string (M) (100)
-// SpeciesId: int (FK) (M)

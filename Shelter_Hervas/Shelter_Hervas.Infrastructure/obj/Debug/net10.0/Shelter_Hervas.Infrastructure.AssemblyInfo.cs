@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Shelter_Hervas.Infrastructure")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+226e47da7aef2577cd44a15400d58623cfe402d9")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+c50b3cebd3abe580241c8aca032ba10b81f989de")]
 [assembly: System.Reflection.AssemblyProductAttribute("Shelter_Hervas.Infrastructure")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Shelter_Hervas.Infrastructure")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

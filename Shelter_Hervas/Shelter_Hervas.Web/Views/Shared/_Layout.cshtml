@@ -14,14 +14,35 @@
                 <div class="brand-mark">HERVAS</div>
                 <div><div class="brand-sub">ADOPCE A VIRTUÁLNÍ PÉČE O ZVÍŘATA</div></div>
             </a>
-            <div class="top-links" id="topAuthLinks"></div>
+            <div class="top-links" id="topAuthLinks">
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <span>Přihlášen: <strong>@User.Identity.Name</strong></span>
+                    <span> | </span>
+                    <a asp-area="" asp-controller="Home" asp-action="Index" asp-fragment="kontakt">Kontakt</a>
+                    <span> | </span>
+                    <form asp-area="Security" asp-controller="Account" asp-action="Logout" method="post" style="display:inline;">
+                        <button type="submit" style="border:0; background:none; padding:0; cursor:pointer; color:#b83232; font-weight:600; font:inherit;">Odhlásit</button>
+                    </form>
+                }
+                else
+                {
+                    <a asp-area="" asp-controller="Home" asp-action="Index" asp-fragment="kontakt">Kontakt</a>
+                }
+            </div>
             <nav class="nav">
-                <a asp-controller="Home" asp-action="Index">ÚVOD</a>
-                <a asp-controller="Animal" asp-action="Index">KATALOG ZVÍŘAT</a>
-                <a asp-controller="Home" asp-action="Adopce">JAK ADOPTOVAT</a>
-                <a asp-controller="Home" asp-action="Pomoc">CHCI POMOCI</a>
-                <a asp-controller="Profile" asp-action="Index" id="navProfilLink" class="hidden">MŮJ PROFIL</a>
-                <a asp-controller="Account" asp-action="Login" id="navAuthLink">PŘIHLÁŠENÍ / REGISTRACE</a>
+                <a asp-area="" asp-controller="Home" asp-action="Index">ÚVOD</a>
+                <a asp-area="" asp-controller="Animal" asp-action="Index">KATALOG ZVÍŘAT</a>
+                <a asp-area="" asp-controller="Home" asp-action="Adopce">JAK ADOPTOVAT</a>
+                <a asp-area="" asp-controller="Home" asp-action="Pomoc">CHCI POMOCI</a>
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a asp-area="" asp-controller="Profile" asp-action="Index" id="navProfilLink">MŮJ PROFIL</a>
+                }
+                else
+                {
+                    <a asp-area="Security" asp-controller="Account" asp-action="Login" id="navAuthLink">PŘIHLÁŠENÍ / REGISTRACE</a>
+                }
             </nav>
         </header>
 
@@ -43,7 +64,6 @@
         </footer>
     </div>
 
-    <script src="~/js/script.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

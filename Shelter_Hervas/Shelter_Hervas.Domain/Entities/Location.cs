@@ -6,7 +6,6 @@ namespace Shelter_Hervas.Domain.Entities;
 public class Location : Entity<int>
 {
     public required string Place { get; set; }
-    
     public ICollection<AnimalListing> AnimalListings { get; set; } = new List<AnimalListing>();
 
 }

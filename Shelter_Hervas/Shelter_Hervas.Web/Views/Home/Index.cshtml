@@ -1,5 +1,5 @@
 ﻿@{
-    ViewData["Title"] = "Úvod";
+ViewData["Title"] = "Úvod";
 }
 
 <div class="hero" id="heroSlideshow">
@@ -43,13 +43,109 @@
 
     <div class="contact-form-box" style="margin-top: 26px;">
         <h2>NAPIŠTE NÁM ZPRÁVU</h2>
-        <form onsubmit="handleContactMessageSubmit(event)">
-            <div class="form-row">
-                <input type="text" id="contactName" placeholder="Vaše jméno a příjmení" required>
-                <input type="email" id="contactEmail" placeholder="Váš e-mail" required>
-            </div>
-            <textarea id="contactText" placeholder="Napište nám váš dotaz nebo vzkaz..." required style="height: 100px;"></textarea>
+
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+        @* CreateContactMessage is [Authorize] and takes the sender from the login, so only the text is sent.
+               The form tag helper adds the anti-forgery token; FormData includes it. *@
+        <form asp-controller="Message" asp-action="CreateContactMessage" method="post" onsubmit="handleContactMessageSubmit(event)">
+            <textarea name="text" id="contactText" placeholder="Napište nám váš dotaz nebo vzkaz..." required style="height: 100px;"></textarea>
             <button type="submit">ODESLAT ZPRÁVU</button>
+            <p id="contactStatus" style="margin-top: 10px; font-weight: bold;"></p>
         </form>
+        }
+        else
+        {
+        <p>Pro odeslání zprávy se prosím <a asp-controller="Account" asp-action="Login">přihlaste</a>.</p>
+        }
     </div>
 </section>
+
+<partial name="_DonationScripts" />
+
+<script>
+    async function handleContactMessageSubmit(event) {
+        event.preventDefault();
+
+        const form = event.target;
+        const status = document.getElementById("contactStatus");
+        const button = form.querySelector("button[type=submit]");
+
+        status.textContent = "";
+        button.disabled = true;
+
+        try {
+            const response = await fetch(form.action, {
+                method: "POST",
+                body: new FormData(form)
+            });
+
+            // Session expired: the cookie middleware redirected us to the login page
+            if (response.redirected || response.status === 401) {
+                status.style.color = "#b83232";
+                status.textContent = "Pro odeslání zprávy se přihlaste.";
+                return;
+            }
+
+            if (!response.ok) {
+                const message = await response.text();
+                throw new Error(message || "Zprávu se nepodařilo odeslat.");
+            }
+
+            form.reset();
+            status.style.color = "#2a7b4c";
+            status.textContent = "Děkujeme, zpráva byla odeslána.";
+
+        } catch (error) {
+            console.error(error);
+            status.style.color = "#b83232";
+            status.textContent = error.message || "Zprávu se nepodařilo odeslat.";
+        } finally {
+            button.disabled = false;
+        }
+    }
+
+    // Hero slideshow: rotates the images of the active listings
+    async function startHeroSlideshow() {
+        const slide1 = document.getElementById("heroSlide1");
+        const slide2 = document.getElementById("heroSlide2");
+        if (!slide1 || !slide2) return;
+
+        let images = [];
+        try {
+            const response = await fetch('@Url.Action("GetAnimalListings", "AnimalListing")');
+            if (response.ok) {
+                images = (await response.json()).map(l => l.image).filter(Boolean);
+            }
+        } catch (error) {
+            console.error(error);
+        }
+        if (images.length === 0) return;
+
+        slide1.style.backgroundImage = `url("${images[0]}")`;
+        slide1.classList.add("active");
+
+        let index = 0;
+        let currentSlide = 1;
+
+        setInterval(() => {
+            index = (index + 1) % images.length;
+            const next = `url("${images[index]}")`;
+
+            if (currentSlide === 1) {
+                slide2.style.backgroundImage = next;
+                slide2.classList.add("active");
+                slide1.classList.remove("active");
+                currentSlide = 2;
+            } else {
+                slide1.style.backgroundImage = next;
+                slide1.classList.add("active");
+                slide2.classList.remove("active");
+                currentSlide = 1;
+            }
+        }, 4500);
+    }
+
+    document.addEventListener("DOMContentLoaded", startHeroSlideshow);
+    
+</script>

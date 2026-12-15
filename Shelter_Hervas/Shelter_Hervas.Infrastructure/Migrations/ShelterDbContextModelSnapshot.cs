@@ -22,6 +22,178 @@ namespace Shelter_Hervas.Infrastructure.Migrations
 
             MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
 
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole<int>", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(256)
+                        .HasColumnType("varchar(256)");
+
+                    b.Property<string>("NormalizedName")
+                        .HasMaxLength(256)
+                        .HasColumnType("varchar(256)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedName")
+                        .IsUnique()
+                        .HasDatabaseName("RoleNameIndex");
+
+                    b.ToTable("AspNetRoles", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            ConcurrencyStamp = "b5466475-4e7a-43df-9899-9a3a3af0fe0e",
+                            Name = "Admin",
+                            NormalizedName = "ADMIN"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            ConcurrencyStamp = "d6ba7de0-771d-45e4-a354-a86752e04710",
+                            Name = "Manager",
+                            NormalizedName = "MANAGER"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            ConcurrencyStamp = "807ceb95-1af6-4da8-8788-6ee0984d9046",
+                            Name = "User",
+                            NormalizedName = "USER"
+                        });
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<int>", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ClaimType")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("ClaimValue")
+                        .HasColumnType("longtext");
+
+                    b.Property<int>("RoleId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoleId");
+
+                    b.ToTable("AspNetRoleClaims", (string)null);
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<int>", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ClaimType")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("ClaimValue")
+                        .HasColumnType("longtext");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("AspNetUserClaims", (string)null);
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<int>", b =>
+                {
+                    b.Property<string>("LoginProvider")
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("ProviderKey")
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("ProviderDisplayName")
+                        .HasColumnType("longtext");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("LoginProvider", "ProviderKey");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("AspNetUserLogins", (string)null);
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserRole<int>", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RoleId")
+                        .HasColumnType("int");
+
+                    b.HasKey("UserId", "RoleId");
+
+                    b.HasIndex("RoleId");
+
+                    b.ToTable("AspNetUserRoles", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            UserId = 1,
+                            RoleId = 1
+                        },
+                        new
+                        {
+                            UserId = 2,
+                            RoleId = 2
+                        },
+                        new
+                        {
+                            UserId = 3,
+                            RoleId = 3
+                        });
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<int>", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("LoginProvider")
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("Name")
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("Value")
+                        .HasColumnType("longtext");
+
+                    b.HasKey("UserId", "LoginProvider", "Name");
+
+                    b.ToTable("AspNetUserTokens", (string)null);
+                });
+
             modelBuilder.Entity("Shelter_Hervas.Domain.Entities.Adoption", b =>
                 {
                     b.Property<int>("Id")
@@ -44,7 +216,7 @@ namespace Shelter_Hervas.Infrastructure.Migrations
                         new
                         {
                             Id = 1,
-                            AdoptionRequestId = 1
+                            AdoptionRequestId = 3
                         });
                 });
 
@@ -61,8 +233,13 @@ namespace Shelter_Hervas.Infrastructure.Migrations
 
                     b.Property<string>("RequestStatus")
                         .IsRequired()
+                        .ValueGeneratedOnAdd()
                         .HasMaxLength(20)
-                        .HasColumnType("varchar(20)");
+                        .HasColumnType("varchar(20)")
+                        .HasDefaultValue("NotRequested");
+
+                    b.Property<DateTime?>("RequestStatusChangedAt")
+                        .HasColumnType("datetime(6)");
 
                     b.Property<int>("UserId")
                         .HasColumnType("int");
@@ -81,7 +258,21 @@ namespace Shelter_Hervas.Infrastructure.Migrations
                             Id = 1,
                             AnimalId = 1,
                             RequestStatus = "Processing",
-                            UserId = 1
+                            UserId = 3
+                        },
+                        new
+                        {
+                            Id = 2,
+                            AnimalId = 2,
+                            RequestStatus = "Rejected",
+                            UserId = 3
+                        },
+                        new
+                        {
+                            Id = 3,
+                            AnimalId = 9,
+                            RequestStatus = "Accepted",
+                            UserId = 3
                         });
                 });
 
@@ -102,29 +293,9 @@ namespace Shelter_Hervas.Infrastructure.Migrations
                     b.Property<int?>("BreedId")
                         .HasColumnType("int");
 
-                    b.Property<string>("Care")
-                        .HasMaxLength(500)
-                        .HasColumnType("varchar(500)");
-
-                    b.Property<string>("Description")
-                        .HasMaxLength(2000)
-                        .HasColumnType("varchar(2000)");
-
                     b.Property<string>("Gender")
                         .HasMaxLength(20)
                         .HasColumnType("varchar(20)");
-
-                    b.Property<string>("Image")
-                        .HasMaxLength(500)
-                        .HasColumnType("varchar(500)");
-
-                    b.Property<string>("Intro")
-                        .HasMaxLength(500)
-                        .HasColumnType("varchar(500)");
-
-                    b.Property<string>("Location")
-                        .HasMaxLength(250)
-                        .HasColumnType("varchar(250)");
 
                     b.Property<string>("Name")
                         .HasMaxLength(100)
@@ -150,11 +321,276 @@ namespace Shelter_Hervas.Infrastructure.Migrations
                         {
                             Id = 1,
                             Adoptable = true,
-                            Age = 4,
-                            BreedId = 1,
+                            Age = 7,
                             Gender = "Samice",
-                            Name = "Maruška",
-                            SpeciesId = 1
+                            Name = "Mína",
+                            SpeciesId = 1,
+                            Type = "Kočka"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Adoptable = true,
+                            Age = 9,
+                            Gender = "Samec",
+                            Name = "Max",
+                            SpeciesId = 2,
+                            Type = "Pes"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Adoptable = false,
+                            Age = 12,
+                            Gender = "Samec",
+                            Name = "Karim",
+                            SpeciesId = 3,
+                            Type = "Jine"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Adoptable = false,
+                            Age = 15,
+                            BreedId = 4,
+                            Gender = "Samec",
+                            Name = "Jumbo",
+                            SpeciesId = 4,
+                            Type = "Jine"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Adoptable = true,
+                            Age = 8,
+                            Gender = "Samec",
+                            Name = "Sahib",
+                            SpeciesId = 5,
+                            Type = "Jine"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Adoptable = true,
+                            Age = 1,
+                            Gender = "Samice",
+                            Name = "Líza",
+                            SpeciesId = 1,
+                            Type = "Kočka"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Adoptable = true,
+                            Age = 11,
+                            Gender = "Samec",
+                            Name = "Oskar",
+                            SpeciesId = 2,
+                            Type = "Pes"
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Adoptable = false,
+                            Age = 3,
+                            Gender = "Samice",
+                            Name = "Kiki",
+                            SpeciesId = 6,
+                            Type = "Jine"
+                        },
+                        new
+                        {
+                            Id = 9,
+                            Adoptable = true,
+                            Age = 5,
+                            Gender = "Samice",
+                            Name = "Bella",
+                            SpeciesId = 1,
+                            Type = "Kočka"
+                        },
+                        new
+                        {
+                            Id = 10,
+                            Adoptable = true,
+                            Age = 4,
+                            Gender = "Samec",
+                            Name = "Bary",
+                            SpeciesId = 2,
+                            Type = "Pes"
+                        },
+                        new
+                        {
+                            Id = 11,
+                            Adoptable = true,
+                            Age = 3,
+                            Gender = "Samice",
+                            Name = "Mourka",
+                            SpeciesId = 1,
+                            Type = "Kočka"
+                        },
+                        new
+                        {
+                            Id = 12,
+                            Adoptable = true,
+                            Age = 8,
+                            Gender = "Samec",
+                            Name = "Rex",
+                            SpeciesId = 2,
+                            Type = "Pes"
+                        },
+                        new
+                        {
+                            Id = 13,
+                            Adoptable = true,
+                            Age = 2,
+                            BreedId = 5,
+                            Gender = "Samice",
+                            Name = "Sisi",
+                            SpeciesId = 6,
+                            Type = "Jine"
+                        },
+                        new
+                        {
+                            Id = 14,
+                            Adoptable = true,
+                            Age = 6,
+                            Gender = "Samec",
+                            Name = "Felix",
+                            SpeciesId = 1,
+                            Type = "Kočka"
+                        },
+                        new
+                        {
+                            Id = 15,
+                            Adoptable = true,
+                            Age = 1,
+                            Gender = "Samec",
+                            Name = "Ben",
+                            SpeciesId = 2,
+                            Type = "Pes"
+                        },
+                        new
+                        {
+                            Id = 16,
+                            Adoptable = true,
+                            Age = 5,
+                            Gender = "Samice",
+                            Name = "Rozárka",
+                            SpeciesId = 3,
+                            Type = "Jine"
+                        },
+                        new
+                        {
+                            Id = 17,
+                            Adoptable = true,
+                            Age = 5,
+                            Gender = "Samec",
+                            Name = "Charlie",
+                            SpeciesId = 2,
+                            Type = "Pes"
+                        },
+                        new
+                        {
+                            Id = 18,
+                            Adoptable = true,
+                            Age = 8,
+                            Gender = "Samice",
+                            Name = "Micka",
+                            SpeciesId = 1,
+                            Type = "Kočka"
+                        },
+                        new
+                        {
+                            Id = 19,
+                            Adoptable = true,
+                            Age = 3,
+                            BreedId = 1,
+                            Gender = "Samec",
+                            Name = "Toby",
+                            SpeciesId = 2,
+                            Type = "Pes"
+                        },
+                        new
+                        {
+                            Id = 20,
+                            Adoptable = true,
+                            Age = 2,
+                            Gender = "Samice",
+                            Name = "Sněhulka",
+                            SpeciesId = 1,
+                            Type = "Kočka"
+                        },
+                        new
+                        {
+                            Id = 21,
+                            Adoptable = true,
+                            Age = 7,
+                            Gender = "Samec",
+                            Name = "Dasty",
+                            SpeciesId = 2,
+                            Type = "Pes"
+                        },
+                        new
+                        {
+                            Id = 22,
+                            Adoptable = true,
+                            Age = 4,
+                            Gender = "Samec",
+                            Name = "Blesk",
+                            SpeciesId = 7,
+                            Type = "Jine"
+                        },
+                        new
+                        {
+                            Id = 23,
+                            Adoptable = true,
+                            Age = 4,
+                            Gender = "Samice",
+                            Name = "Astra",
+                            SpeciesId = 1,
+                            Type = "Kočka"
+                        },
+                        new
+                        {
+                            Id = 24,
+                            Adoptable = true,
+                            Age = 10,
+                            BreedId = 2,
+                            Gender = "Samec",
+                            Name = "César",
+                            SpeciesId = 2,
+                            Type = "Pes"
+                        },
+                        new
+                        {
+                            Id = 25,
+                            Adoptable = true,
+                            Age = 1,
+                            Gender = "Samice",
+                            Name = "Lola",
+                            SpeciesId = 1,
+                            Type = "Kočka"
+                        },
+                        new
+                        {
+                            Id = 26,
+                            Adoptable = true,
+                            Age = 5,
+                            Gender = "Samec",
+                            Name = "Rambo",
+                            SpeciesId = 2,
+                            Type = "Pes"
+                        },
+                        new
+                        {
+                            Id = 27,
+                            Adoptable = true,
+                            Age = 3,
+                            BreedId = 3,
+                            Gender = "Samice",
+                            Name = "Píšťalka",
+                            SpeciesId = 3,
+                            Type = "Jine"
                         });
                 });
 
@@ -169,13 +605,21 @@ namespace Shelter_Hervas.Infrastructure.Migrations
                     b.Property<int>("AnimalId")
                         .HasColumnType("int");
 
-                    b.Property<string>("Description")
+                    b.Property<string>("Care")
                         .HasMaxLength(500)
                         .HasColumnType("varchar(500)");
 
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)");
+
                     b.Property<string>("Image")
-                        .HasMaxLength(200)
-                        .HasColumnType("varchar(200)");
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<string>("Intro")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
 
                     b.Property<string>("ListingStatus")
                         .IsRequired()
@@ -198,8 +642,296 @@ namespace Shelter_Hervas.Infrastructure.Migrations
                         {
                             Id = 1,
                             AnimalId = 1,
-                            Description = "Velká kočka",
-                            Image = "Shelter_Hervas/wwwroot/img/kocka/01.jpg",
+                            Care = "Krmivo a léčba.",
+                            Description = "Do péče HERVAS se dostala po náročné rekonvalescenci.",
+                            Image = "/img/Kocka/Mina001.png",
+                            Intro = "Mína je klidná kočka, která potřebuje bezpečí a péči.",
+                            ListingStatus = "Active",
+                            LocationId = 1
+                        },
+                        new
+                        {
+                            Id = 2,
+                            AnimalId = 2,
+                            Care = "Veterinární kontroly a léky.",
+                            Description = "Užívá si klidné stárnutí a procházky.",
+                            Image = "/img/Pes/Max001.png",
+                            Intro = "Přátelský pes, který má rád lidi.",
+                            ListingStatus = "Active",
+                            LocationId = 1
+                        },
+                        new
+                        {
+                            Id = 3,
+                            AnimalId = 3,
+                            Care = "Krmení a údržba voliéry.",
+                            Description = "Získal bezpečný domov v našem areálu.",
+                            Image = "/img/Jine/Karim003.png",
+                            Intro = "Klidný papoušek vyžadující speciální péči.",
+                            ListingStatus = "Active",
+                            LocationId = 3
+                        },
+                        new
+                        {
+                            Id = 4,
+                            AnimalId = 4,
+                            Care = "Seno, zelenina a pastva.",
+                            Description = "Naše největší svěřenec vyžadující speciální velkoobjemovou péči.",
+                            Image = "/img/Jine/Jumbo004.png",
+                            Intro = "Impozantní a moudrý slon africký.",
+                            ListingStatus = "Active",
+                            LocationId = 3
+                        },
+                        new
+                        {
+                            Id = 5,
+                            AnimalId = 5,
+                            Care = "Seno, jádro a pastva.",
+                            Description = "Zvyklý na venkovní ustájení.",
+                            Image = "/img/Jine/Sahib005.png",
+                            Intro = "Klidný pouštní velbloud.",
+                            ListingStatus = "Active",
+                            LocationId = 3
+                        },
+                        new
+                        {
+                            Id = 6,
+                            AnimalId = 6,
+                            Care = "Očkování a krmivo.",
+                            Description = "Velmi mazlivá a zvědavá kočička.",
+                            Image = "/img/Kocka/Liza001.png",
+                            Intro = "Hravé kotě zachráněné z ulice.",
+                            ListingStatus = "Active",
+                            LocationId = 1
+                        },
+                        new
+                        {
+                            Id = 7,
+                            AnimalId = 7,
+                            Care = "Kloubní výživa.",
+                            Description = "Oskar miluje spánek na sluníčku.",
+                            Image = "/img/Pes/Oskar001.png",
+                            Intro = "Starší pes hledající klidné dožití.",
+                            ListingStatus = "Active",
+                            LocationId = 2
+                        },
+                        new
+                        {
+                            Id = 8,
+                            AnimalId = 8,
+                            Care = "Speciální péče.",
+                            Description = "Momentálně v karanténě.",
+                            Image = "/img/Jine/Kiki001.png",
+                            Intro = "Roztomilý králíček v léčení.",
+                            ListingStatus = "Inactive",
+                            LocationId = 4
+                        },
+                        new
+                        {
+                            Id = 9,
+                            AnimalId = 9,
+                            Care = "Krmivo a péče o srst.",
+                            Description = "Ráda odpočívá u okna.",
+                            Image = "/img/Kocka/Bella001.png",
+                            Intro = "Klidná kočka se zelenýma očima.",
+                            ListingStatus = "Active",
+                            LocationId = 2
+                        },
+                        new
+                        {
+                            Id = 10,
+                            AnimalId = 10,
+                            Care = "Kvalitní granule.",
+                            Description = "Skvělý pes na zahradu i k rodině.",
+                            Image = "/img/Pes/Bary001.png",
+                            Intro = "Věrný hlídač a společník.",
+                            ListingStatus = "Active",
+                            LocationId = 2
+                        },
+                        new
+                        {
+                            Id = 11,
+                            AnimalId = 11,
+                            Care = "Základní péče.",
+                            Description = "Zvyklá na pobyt v bytě.",
+                            Image = "/img/Kocka/Mourka001.png",
+                            Intro = "Chytrá mourovatá kočka plná života.",
+                            ListingStatus = "Active",
+                            LocationId = 1
+                        },
+                        new
+                        {
+                            Id = 12,
+                            AnimalId = 12,
+                            Care = "Aktivní trénink a krmivo.",
+                            Description = "Učenlivý a poslušný parťák.",
+                            Image = "/img/Pes/Rex001.png",
+                            Intro = "Aktivní pes vyžadující pohyb.",
+                            ListingStatus = "Active",
+                            LocationId = 2
+                        },
+                        new
+                        {
+                            Id = 13,
+                            AnimalId = 13,
+                            Care = "Seno a specializované krmivo.",
+                            Description = "Zachráněna z nevhodných podmínek.",
+                            Image = "/img/Jine/Sisi001.png",
+                            Intro = "Roztomilý zakrslý králíček.",
+                            ListingStatus = "Active",
+                            LocationId = 1
+                        },
+                        new
+                        {
+                            Id = 14,
+                            AnimalId = 14,
+                            Care = "Krmivo a česání.",
+                            Description = "Rád se mazlí a vyhledává lidskou společnost.",
+                            Image = "/img/Kocka/Felix001.png",
+                            Intro = "Černobílý elegantní kocour.",
+                            ListingStatus = "Active",
+                            LocationId = 2
+                        },
+                        new
+                        {
+                            Id = 15,
+                            AnimalId = 15,
+                            Care = "Krmivo pro mladé psy.",
+                            Description = "Rychle se učí základním návykům.",
+                            Image = "/img/Pes/Ben001.png",
+                            Intro = "Mladý kříženec plný hravosti.",
+                            ListingStatus = "Active",
+                            LocationId = 1
+                        },
+                        new
+                        {
+                            Id = 16,
+                            AnimalId = 16,
+                            Care = "Ovoce a semena.",
+                            Description = "Péče v odborné stanici azylu.",
+                            Image = "/img/Jine/Rozarka001.png",
+                            Intro = "Krasavec mezi papoušky.",
+                            ListingStatus = "Active",
+                            LocationId = 3
+                        },
+                        new
+                        {
+                            Id = 17,
+                            AnimalId = 17,
+                            Care = "Krmivo.",
+                            Description = "Miluje vodu, procházky a míčky.",
+                            Image = "/img/Pes/Charlie001.png",
+                            Intro = "Přátelský světlý pes.",
+                            ListingStatus = "Active",
+                            LocationId = 2
+                        },
+                        new
+                        {
+                            Id = 18,
+                            AnimalId = 18,
+                            Care = "Veterinární péče.",
+                            Description = "Hledá klidný domov bez hlučných zvířat.",
+                            Image = "/img/Kocka/Micka001.png",
+                            Intro = "Rozvážná stříbrná kočka.",
+                            ListingStatus = "Active",
+                            LocationId = 1
+                        },
+                        new
+                        {
+                            Id = 19,
+                            AnimalId = 19,
+                            Care = "Krmivo a pohyb.",
+                            Description = "Vhodný do bytu i k domku.",
+                            Image = "/img/Pes/Toby001.png",
+                            Intro = "Malý terriér plný energie.",
+                            ListingStatus = "Active",
+                            LocationId = 2
+                        },
+                        new
+                        {
+                            Id = 20,
+                            AnimalId = 20,
+                            Care = "Krmivo a vyčesávání.",
+                            Description = "Nalezenec, velmi přátelská.",
+                            Image = "/img/Kocka/Snehulka001.png",
+                            Intro = "Čistě bílá kočka.",
+                            ListingStatus = "Active",
+                            LocationId = 2
+                        },
+                        new
+                        {
+                            Id = 21,
+                            AnimalId = 21,
+                            Care = "Péče o srst a procházky.",
+                            Description = "Skvělý společník pro starší lidi.",
+                            Image = "/img/Pes/Dasty001.png",
+                            Intro = "Klidný dlouhosrstý pes.",
+                            ListingStatus = "Active",
+                            LocationId = 1
+                        },
+                        new
+                        {
+                            Id = 22,
+                            AnimalId = 22,
+                            Care = "Seno, jádro a pastva.",
+                            Description = "Potřebuje virtuální adopci pro ustájení.",
+                            Image = "/img/Jine/Blesk001.png",
+                            Intro = "Zachráněný kůň v azylu.",
+                            ListingStatus = "Active",
+                            LocationId = 3
+                        },
+                        new
+                        {
+                            Id = 23,
+                            AnimalId = 23,
+                            Care = "Krmivo.",
+                            Description = "Ráda zkoumá nové prostory.",
+                            Image = "/img/Kocka/Astra001.png",
+                            Intro = "Zvědavá barevná kočka.",
+                            ListingStatus = "Active",
+                            LocationId = 2
+                        },
+                        new
+                        {
+                            Id = 24,
+                            AnimalId = 24,
+                            Care = "Kloubní výživa.",
+                            Description = "Hledá někoho, kdo mu dopřeje dospání.",
+                            Image = "/img/Pes/Cesar001.png",
+                            Intro = "Moudrý starý ovčák.",
+                            ListingStatus = "Active",
+                            LocationId = 2
+                        },
+                        new
+                        {
+                            Id = 25,
+                            AnimalId = 25,
+                            Care = "Krmivo.",
+                            Description = "Hravá, očkovaná a odčervená.",
+                            Image = "/img/Kocka/Lola001.png",
+                            Intro = "Mladá zrzavá kočička.",
+                            ListingStatus = "Active",
+                            LocationId = 1
+                        },
+                        new
+                        {
+                            Id = 26,
+                            AnimalId = 26,
+                            Care = "Trénink a kvalitní strava.",
+                            Description = "Potřebuje důsledného majitele.",
+                            Image = "/img/Pes/Rambo001.png",
+                            Intro = "Silný a věrný pes.",
+                            ListingStatus = "Active",
+                            LocationId = 2
+                        },
+                        new
+                        {
+                            Id = 27,
+                            AnimalId = 27,
+                            Care = "Krmení a péče.",
+                            Description = "Veselý a zpěvavý ptáček z dočasné péče.",
+                            Image = "/img/Jine/Pistalka001.png",
+                            Intro = "Krásná korela.",
                             ListingStatus = "Active",
                             LocationId = 1
                         });
@@ -232,8 +964,32 @@ namespace Shelter_Hervas.Infrastructure.Migrations
                         new
                         {
                             Id = 1,
-                            BreedName = "Něvská maškaráda",
-                            SpeciesId = 1
+                            BreedName = "Teriér",
+                            SpeciesId = 2
+                        },
+                        new
+                        {
+                            Id = 2,
+                            BreedName = "Ovčák",
+                            SpeciesId = 2
+                        },
+                        new
+                        {
+                            Id = 3,
+                            BreedName = "Korela",
+                            SpeciesId = 3
+                        },
+                        new
+                        {
+                            Id = 4,
+                            BreedName = "Africký",
+                            SpeciesId = 4
+                        },
+                        new
+                        {
+                            Id = 5,
+                            BreedName = "Zakrslý",
+                            SpeciesId = 6
                         });
                 });
 
@@ -248,24 +1004,42 @@ namespace Shelter_Hervas.Infrastructure.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime(6)");
 
-                    b.Property<string>("Email")
-                        .IsRequired()
-                        .HasMaxLength(254)
-                        .HasColumnType("varchar(254)");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("varchar(100)");
-
                     b.Property<string>("Text")
                         .IsRequired()
-                        .HasMaxLength(2000)
-                        .HasColumnType("varchar(2000)");
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("UserId");
+
                     b.ToTable("ContactMessages");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            CreatedAt = new DateTime(2026, 12, 12, 9, 0, 0, 0, DateTimeKind.Utc),
+                            Text = "Dobrý den, mohl bych se přijet podívat na Mínu? Děkuji.",
+                            UserId = 3
+                        },
+                        new
+                        {
+                            Id = 2,
+                            CreatedAt = new DateTime(2026, 12, 13, 9, 0, 0, 0, DateTimeKind.Utc),
+                            Text = "Chtěl bych se zeptat, jak funguje virtuální adopce koně Blesk.",
+                            UserId = 3
+                        },
+                        new
+                        {
+                            Id = 3,
+                            CreatedAt = new DateTime(2026, 12, 14, 9, 0, 0, 0, DateTimeKind.Utc),
+                            Text = "Testovací zpráva od manažera pro kontrolu seznamu v administraci.",
+                            UserId = 2
+                        });
                 });
 
             modelBuilder.Entity("Shelter_Hervas.Domain.Entities.Donation", b =>
@@ -297,6 +1071,12 @@ namespace Shelter_Hervas.Infrastructure.Migrations
                             Id = 1,
                             PaymentId = 1,
                             UserId = 1
+                        },
+                        new
+                        {
+                            Id = 2,
+                            PaymentId = 2,
+                            UserId = 3
                         });
                 });
 
@@ -324,7 +1104,22 @@ namespace Shelter_Hervas.Infrastructure.Migrations
                         new
                         {
                             Id = 1,
+                            Place = "Dočasná péče HERVAS"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Place = "Azyl HERVAS"
+                        },
+                        new
+                        {
+                            Id = 3,
                             Place = "Záchranný areál HERVAS"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Place = "Veterinární stanice"
                         });
                 });
 
@@ -364,10 +1159,37 @@ namespace Shelter_Hervas.Infrastructure.Migrations
                         new
                         {
                             Id = 1,
-                            PayDate = new DateTime(2026, 1, 1, 3, 15, 45, 0, DateTimeKind.Unspecified),
-                            PayMethod = "Card",
+                            PayDate = new DateTime(2026, 11, 20, 10, 0, 0, 0, DateTimeKind.Utc),
+                            PayMethod = "Karta",
                             PaymentStatus = "Success",
-                            Price = 456.90m,
+                            Price = 500.00m,
+                            Refund = false
+                        },
+                        new
+                        {
+                            Id = 2,
+                            PayDate = new DateTime(2026, 11, 27, 10, 0, 0, 0, DateTimeKind.Utc),
+                            PayMethod = "Bankovní převod",
+                            PaymentStatus = "Success",
+                            Price = 1000.00m,
+                            Refund = false
+                        },
+                        new
+                        {
+                            Id = 3,
+                            PayDate = new DateTime(2026, 12, 12, 10, 0, 0, 0, DateTimeKind.Utc),
+                            PayMethod = "Poštovní holub",
+                            PaymentStatus = "Processing",
+                            Price = 250.00m,
+                            Refund = false
+                        },
+                        new
+                        {
+                            Id = 4,
+                            PayDate = new DateTime(2026, 12, 1, 10, 0, 0, 0, DateTimeKind.Utc),
+                            PayMethod = "Karta",
+                            PaymentStatus = "Failure",
+                            Price = 300.00m,
                             Refund = false
                         });
                 });
@@ -397,10 +1219,40 @@ namespace Shelter_Hervas.Infrastructure.Migrations
                         {
                             Id = 1,
                             SpeciesName = "Kočka"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            SpeciesName = "Pes"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            SpeciesName = "Papoušek"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            SpeciesName = "Slon"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            SpeciesName = "Velbloud"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            SpeciesName = "Králík"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            SpeciesName = "Kůň"
                         });
                 });
 
-            modelBuilder.Entity("Shelter_Hervas.Domain.Entities.User", b =>
+            modelBuilder.Entity("Shelter_Hervas.Infrastructure.Identity.User", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -408,69 +1260,167 @@ namespace Shelter_Hervas.Infrastructure.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("Email")
-                        .IsRequired()
-                        .HasMaxLength(254)
-                        .HasColumnType("varchar(254)");
+                    b.Property<int>("AccessFailedCount")
+                        .HasColumnType("int");
 
-                    b.Property<string>("LoginName")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("varchar(50)");
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(256)
+                        .HasColumnType("varchar(256)");
+
+                    b.Property<bool>("EmailConfirmed")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<bool>("LockoutEnabled")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<DateTimeOffset?>("LockoutEnd")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("NormalizedEmail")
+                        .HasMaxLength(256)
+                        .HasColumnType("varchar(256)");
+
+                    b.Property<string>("NormalizedUserName")
+                        .HasMaxLength(256)
+                        .HasColumnType("varchar(256)");
 
                     b.Property<string>("PasswordHash")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("varchar(200)");
+                        .HasColumnType("longtext");
 
-                    b.Property<string>("PasswordSalt")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("varchar(100)");
+                    b.Property<string>("PhoneNumber")
+                        .HasColumnType("longtext");
 
-                    b.Property<string>("Role")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("varchar(20)");
+                    b.Property<bool>("PhoneNumberConfirmed")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("SecurityStamp")
+                        .HasColumnType("longtext");
+
+                    b.Property<bool>("TwoFactorEnabled")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("UserName")
+                        .HasMaxLength(256)
+                        .HasColumnType("varchar(256)");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Email")
-                        .IsUnique();
+                    b.HasIndex("NormalizedEmail")
+                        .HasDatabaseName("EmailIndex");
 
-                    b.HasIndex("LoginName")
-                        .IsUnique();
+                    b.HasIndex("NormalizedUserName")
+                        .IsUnique()
+                        .HasDatabaseName("UserNameIndex");
 
-                    b.ToTable("User");
+                    b.ToTable("AspNetUsers", (string)null);
 
                     b.HasData(
                         new
                         {
                             Id = 1,
+                            AccessFailedCount = 0,
+                            ConcurrencyStamp = "e973af81-f8e8-4f48-a51e-733ebd3fdc75",
                             Email = "admin@hervas.cz",
-                            LoginName = "Admin",
-                            PasswordHash = "admin",
-                            PasswordSalt = "admin",
-                            Role = "Admin"
+                            EmailConfirmed = true,
+                            LockoutEnabled = true,
+                            NormalizedEmail = "ADMIN@HERVAS.CZ",
+                            NormalizedUserName = "ADMIN",
+                            PasswordHash = "AQAAAAIAAYagAAAAEO679UZ+ypUbhLgZtZpB76H+R+Rnw5zkaaTKdqerU+yE5vCSo8FvlBzZV1D4NPCOyg==",
+                            PhoneNumberConfirmed = false,
+                            SecurityStamp = "2F4EC13506BC48F7AEA61B1E64CC4BE6",
+                            TwoFactorEnabled = false,
+                            UserName = "Admin"
                         },
                         new
                         {
                             Id = 2,
+                            AccessFailedCount = 0,
+                            ConcurrencyStamp = "e1df5127-6ff1-4071-b794-5a56b76a400c",
                             Email = "manager@hervas.cz",
-                            LoginName = "Manažer",
-                            PasswordHash = "manager",
-                            PasswordSalt = "manager",
-                            Role = "Manager"
+                            EmailConfirmed = true,
+                            LockoutEnabled = true,
+                            NormalizedEmail = "MANAGER@HERVAS.CZ",
+                            NormalizedUserName = "MANAŽER",
+                            PasswordHash = "AQAAAAIAAYagAAAAEBRabXISmN6ufYvn41LSfkyYkP90sXZp8nQl61HtKiVaFWkEcTHCnCwhsrsynZPxLA==",
+                            PhoneNumberConfirmed = false,
+                            SecurityStamp = "239A6E374C28490E89B6247EE5EA3329",
+                            TwoFactorEnabled = false,
+                            UserName = "Manažer"
                         },
                         new
                         {
                             Id = 3,
+                            AccessFailedCount = 0,
+                            ConcurrencyStamp = "39f9af61-1489-4a28-9ecb-984b302b57b7",
                             Email = "jan@example.com",
-                            LoginName = "Jan Novák",
-                            PasswordHash = "jan",
-                            PasswordSalt = "jan",
-                            Role = "User"
+                            EmailConfirmed = true,
+                            LockoutEnabled = true,
+                            NormalizedEmail = "JAN@EXAMPLE.COM",
+                            NormalizedUserName = "JAN NOVÁK",
+                            PasswordHash = "AQAAAAIAAYagAAAAEBU+pDVE3s1QtaH301BI9Cao3M+lCqo8UJavMHvYNwL0QOTBpRMKLuJjhAH2J0j6Gw==",
+                            PhoneNumberConfirmed = false,
+                            SecurityStamp = "C0706708B8A6401290D730B506B767AD",
+                            TwoFactorEnabled = false,
+                            UserName = "Jan Novák"
                         });
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<int>", b =>
+                {
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole<int>", null)
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<int>", b =>
+                {
+                    b.HasOne("Shelter_Hervas.Infrastructure.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<int>", b =>
+                {
+                    b.HasOne("Shelter_Hervas.Infrastructure.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserRole<int>", b =>
+                {
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole<int>", null)
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Shelter_Hervas.Infrastructure.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<int>", b =>
+                {
+                    b.HasOne("Shelter_Hervas.Infrastructure.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Shelter_Hervas.Domain.Entities.Adoption", b =>
@@ -492,15 +1442,13 @@ namespace Shelter_Hervas.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Shelter_Hervas.Domain.Entities.User", "User")
+                    b.HasOne("Shelter_Hervas.Infrastructure.Identity.User", null)
                         .WithMany("AdoptionRequests")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Animal");
-
-                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Shelter_Hervas.Domain.Entities.Animal", b =>
@@ -550,23 +1498,30 @@ namespace Shelter_Hervas.Infrastructure.Migrations
                     b.Navigation("Species");
                 });
 
+            modelBuilder.Entity("Shelter_Hervas.Domain.Entities.ContactMessage", b =>
+                {
+                    b.HasOne("Shelter_Hervas.Infrastructure.Identity.User", null)
+                        .WithMany("ContactMessages")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Shelter_Hervas.Domain.Entities.Donation", b =>
                 {
                     b.HasOne("Shelter_Hervas.Domain.Entities.Payment", "Payment")
                         .WithOne("Donation")
                         .HasForeignKey("Shelter_Hervas.Domain.Entities.Donation", "PaymentId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Shelter_Hervas.Domain.Entities.User", "User")
+                    b.HasOne("Shelter_Hervas.Infrastructure.Identity.User", null)
                         .WithMany("Donations")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Payment");
-
-                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Shelter_Hervas.Domain.Entities.AdoptionRequest", b =>
@@ -603,9 +1558,11 @@ namespace Shelter_Hervas.Infrastructure.Migrations
                     b.Navigation("Breeds");
                 });
 
-            modelBuilder.Entity("Shelter_Hervas.Domain.Entities.User", b =>
+            modelBuilder.Entity("Shelter_Hervas.Infrastructure.Identity.User", b =>
                 {
                     b.Navigation("AdoptionRequests");
+
+                    b.Navigation("ContactMessages");
 
                     b.Navigation("Donations");
                 });

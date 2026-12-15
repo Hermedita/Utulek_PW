@@ -1,3 +1,4 @@
+﻿using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Shelter_Hervas.Application.Abstraction;
@@ -6,43 +7,50 @@ namespace Shelter_Hervas.Web.Controllers;
 
 public class MessageController : Controller
 {
-    private readonly IMessageService _messageService;
+    //ContactMessage
+        //CreateContactMessage
+        //DeleteContactMessage
+        //GetContactMessage
+        private readonly IMessageService _messageService;
 
-    public MessageController(IMessageService messageService)
-    {
-        _messageService = messageService;
-    }
-
-    [HttpPost]
-    public async Task<IActionResult> CreateContactMessage([FromBody] CreateContactMessageRequest request)
-    {
-        var created = await _messageService.CreateContactMessage(request.Name, request.Email, request.Text);
-        return created
-            ? Ok(new { message = "Zpráva byla odeslána." })
-            : BadRequest(new { message = "Zprávu se nepodařilo uložit." });
-    }
-
-    [Authorize(Roles = "Admin,Manager")]
-    [HttpGet]
-    public async Task<IActionResult> GetContactMessages()
-    {
-        var messages = await _messageService.GetContactMessages();
-        return Ok(messages.Select(message => new
+        public MessageController(IMessageService messageService)
         {
-            id = message.Id,
-            name = message.Name,
-            email = message.Email,
-            text = message.Text,
-            date = message.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd")
-        }));
-    }
+            _messageService = messageService;
+        }
 
-    [Authorize(Roles = "Admin,Manager")]
-    [HttpDelete]
-    public async Task<IActionResult> DeleteContactMessage(int id)
-    {
-        return await _messageService.DeleteContactMessage(id) ? Ok() : NotFound();
-    }
+        [HttpPost]
+        [Authorize]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CreateContactMessage(string text, CancellationToken ct = default)
+        {
+            var userId = GetCurrentUserId();
+            if (userId is null)
+                return Unauthorized();
 
-    public sealed record CreateContactMessageRequest(string Name, string Email, string Text);
+            var created = await _messageService.CreateContactMessage(userId.Value, text, ct);
+            return created ? Ok() : BadRequest("Zprávu se nepodařilo odeslat. Zkontrolujte text zprávy.");
+        }
+
+        [HttpGet]
+        [Authorize]
+        public async Task<IActionResult> GetContactMessages(CancellationToken ct = default)
+        {
+            var messages = await _messageService.GetContactMessages(ct);
+            return Ok(messages);
+        }
+
+        [HttpPost]
+        [Authorize]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteContactMessage(int id, CancellationToken ct = default)
+        {
+            var deleted = await _messageService.DeleteContactMessage(id, ct);
+            return deleted ? Ok() : NotFound();
+        }
+
+        private int? GetCurrentUserId()
+        {
+            var rawId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            return int.TryParse(rawId, out var id) ? id : null;
+        }
 }

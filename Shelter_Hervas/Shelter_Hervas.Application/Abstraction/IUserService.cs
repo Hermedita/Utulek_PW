@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using Shelter_Hervas.Domain.Entities.Interfaces;
 
 namespace Shelter_Hervas.Application.Abstraction;
