@@ -1,53 +1,52 @@
 ﻿@{
-ViewData["Title"] = "Detail zvířete";
+    ViewData["Title"] = "Detail zvířete";
+    var isStaff = User.IsInRole("Manager") || User.IsInRole("Admin");
 }
-
-<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
-    <a asp-controller="Animal" asp-action="Index" class="back-button" style="margin: 0;">← Zpět na katalog</a>
-    <div id="detailStaffActions" class="hidden" style="display: flex; gap: 8px; flex-wrap: wrap;"></div>
-</div>
-
-@*<style>
+<style>
     .animal-detail {
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
         gap: 35px;
-
         max-width: 1100px;
-        width: 100%;
         margin: 30px auto;
-
         align-items: start;
-        box-sizing: border-box;
-        padding: 0 15px;
     }
 
     .detail-photo {
-        width: 100%;
         min-width: 0;
+        overflow: hidden;
     }
 
     .detail-photo img {
-        width: 100%;
-        height: 450px;
-        object-fit: cover;
         display: block;
+        width: 100%;
+        height: auto;
+        max-height: 450px;
+        object-fit: cover;
     }
 
     .detail-content {
-        width: 100%;
         min-width: 0;
-        box-sizing: border-box;
-    }
-
-    .detail-photo img {
-        height: 300px;
+        overflow-wrap: anywhere;
     }
     
-</style>*@
+</style>
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
+    <a asp-area="" asp-controller="Animal" asp-action="Index" class="back-button" style="margin: 0;">← Zpět na katalog</a>
+
+    @if (isStaff)
+    {
+        <div id="detailStaffActions" style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button onclick="openEditAnimal(listingId, loadAnimalDetail)" style="background:#2a7b4c; color:white; border:0; padding:8px 14px; font-weight:bold; cursor:pointer;">✏️ UPRAVIT</button>
+            <button id="btnToggleStatus" onclick="toggleListingStatus()" style="background:#444; color:white; border:0; padding:8px 14px; font-weight:bold; cursor:pointer;">DEAKTIVOVAT</button>
+            <button class="delete-animal-btn-card" onclick="deleteListing()">🗑️ SMAZAT</button>
+        </div>
+    }
+</div>
 
 <div class="animal-detail">
     <div class="detail-photo" id="detailPhoto"></div>
+
     <div class="detail-content">
         <div style="display: flex; align-items: center; gap: 12px;">
             <h1 id="detailName" style="margin: 0;">Jméno</h1>
@@ -55,16 +54,22 @@ ViewData["Title"] = "Detail zvířete";
         </div>
         <p class="eyebrow" id="detailTypeGender" style="margin: 6px 0 14px;"></p>
         <p id="detailIntro" style="font-weight: 500; font-size: 17px;"></p>
+
         <h2>O zvířeti a jeho příběh</h2>
         <p id="detailText"></p>
+
         <h2>Péče a potřeby</h2>
         <p id="detailCare"></p>
+
         <h2>Umístění</h2>
         <p id="detailLocation"></p>
 
-        <div id="adoptionButtonsContainer" class="hidden" style="display: flex; gap: 12px; margin-top: 25px;">
-            <button id="btnRealAdoption" onclick="openRealAdoptionModal()" style="border: 0; background: #555; color: white; padding: 12px 20px; cursor: pointer; font: 700 15px Oswald, sans-serif;">ŽÁDOST O REÁLNOU ADOPCI</button>
-            <button id="btnVirtualAdoption" onclick="openVirtualAdoptionModal()" style="border: 0; background: #2a7b4c; color: white; padding: 12px 20px; cursor: pointer; font: 700 15px Oswald, sans-serif;">VIRTUÁLNÍ ADOPCE</button>
+        @* The inner div carries display:flex, so the outer .hidden toggle is not overridden by inline style *@
+        <div id="adoptionButtonsContainer" class="hidden">
+            <div style="display: flex; gap: 12px; margin-top: 25px; flex-wrap: wrap;">
+                <button id="btnRealAdoption" onclick="openRealAdoptionModal()" style="border: 0; background: #555; color: white; padding: 12px 20px; cursor: pointer; font: 700 15px Oswald, sans-serif;">ŽÁDOST O REÁLNOU ADOPCI</button>
+                <button id="btnVirtualAdoption" onclick="openVirtualAdoptionModal()" style="border: 0; background: #2a7b4c; color: white; padding: 12px 20px; cursor: pointer; font: 700 15px Oswald, sans-serif;">VIRTUÁLNÍ ADOPCE</button>
+            </div>
         </div>
         <p id="adoptionUnavailableNotice" class="hidden" style="color: #b83232; font-weight: bold; margin-top: 15px;">Zvíře není aktuálně aktivní pro adopci.</p>
     </div>
@@ -94,17 +99,23 @@ ViewData["Title"] = "Detail zvířete";
         </form>
     </div>
 </div>
+
 <script>
     const listingId = @ViewBag.ListingId;
 
-    const listingUrl = '@Url.Action("GetListingById", "AnimalListing")';
-    const animalUrl  = '@Url.Action("GetAnimalById", "Animal")';
-    const locationsUrl = '@Url.Action("GetLocations", "Location")';
+    const listingUrl   = '@Url.Action("GetListingById", "AnimalListing", new { area = "" })';
+    const animalUrl    = '@Url.Action("GetAnimalById", "Animal", new { area = "" })';
+    const locationsUrl = '@Url.Action("GetLocations", "Location", new { area = "" })';
+    const adoptionRequestUrl = '@Url.Action("CreateAdoptionRequest", "AdoptionRequest", new { area = "" })';
+
+    const updateListingStatusUrl = '@Url.Action("UpdateListingStatus", "Manager", new { area = "Manager" })';
+    const deleteListingUrl       = '@Url.Action("DeleteAnimalListing", "Manager", new { area = "Manager" })';
+    const catalogueUrl           = '@Url.Action("Index", "Animal", new { area = "" })';
 
     const STATUS_LABELS = { Active: "Aktivní", Inactive: "Neaktivní" };
-    const adoptionRequestUrl = '@Url.Action("CreateAdoptionRequest", "AdoptionRequest")';
 
     let currentAnimal = null;
+    let currentListing = null;
 
     // --- virtual adoption (amount -> payment -> donation, see _DonationScripts) ---
     function openVirtualAdoptionModal() {
@@ -149,6 +160,36 @@ ViewData["Title"] = "Detail zvířete";
         }
     }
 
+    // --- staff actions (rendered only for Manager/Admin) ---
+    async function toggleListingStatus() {
+        if (!currentListing) return;
+
+        try {
+            await postForm(updateListingStatusUrl, {
+                listingId: currentListing.id,
+                status: currentListing.listingStatus === "Active" ? "Inactive" : "Active"
+            });
+            await loadAnimalDetail();
+        } catch (error) {
+            console.error(error);
+            alert(error.message || "Stav inzerátu se nepodařilo změnit.");
+        }
+    }
+
+    async function deleteListing() {
+        if (!currentListing) return;
+        if (!confirm("Opravdu smazat tento inzerát?")) return;
+
+        try {
+            await postForm(deleteListingUrl, { listingId: currentListing.id });
+            window.location.href = catalogueUrl;
+        } catch (error) {
+            console.error(error);
+            alert(error.message || "Inzerát se nepodařilo smazat.");
+        }
+    }
+
+    // --- load ---
     async function loadAnimalDetail() {
         try {
             // 1) listing -> gives animalId, intro, description, care, image, status, location
@@ -157,6 +198,7 @@ ViewData["Title"] = "Detail zvířete";
                 throw new Error("Inzerát se nepodařilo načíst.");
             }
             const listing = await listingRes.json();
+            currentListing = listing;
 
             // 2) animal -> gives name, type, gender, adoptable
             const animalRes = await fetch(`${animalUrl}?animalId=${listing.animalId}`);
@@ -166,20 +208,11 @@ ViewData["Title"] = "Detail zvířete";
             const animal = await animalRes.json();
             currentAnimal = animal;
 
-            document.getElementById("detailName").textContent =
-                animal.name || "Bez jména";
-
-            document.getElementById("detailTypeGender").textContent =
-                `${animal.type || ""} · ${animal.gender || ""}`;
-
-            document.getElementById("detailIntro").textContent =
-                listing.intro || "";
-
-            document.getElementById("detailText").textContent =
-                listing.description || "";
-
-            document.getElementById("detailCare").textContent =
-                listing.care || "";
+            document.getElementById("detailName").textContent = animal.name || "Bez jména";
+            document.getElementById("detailTypeGender").textContent = `${animal.type || ""} · ${animal.gender || ""}`;
+            document.getElementById("detailIntro").textContent = listing.intro || "";
+            document.getElementById("detailText").textContent = listing.description || "";
+            document.getElementById("detailCare").textContent = listing.care || "";
 
             // GetLocations returns { id, place }; a failure here should not break the page
             let placeName = "";
@@ -193,12 +226,14 @@ ViewData["Title"] = "Detail zvířete";
             } catch (locationError) {
                 console.error(locationError);
             }
+            document.getElementById("detailLocation").textContent = placeName || "Lokalita není uvedena.";
 
-            document.getElementById("detailLocation").textContent =
-                placeName || "Lokalita není uvedena.";
+            const available = listing.listingStatus === "Active";
 
-            document.getElementById("detailStatusBadge").textContent =
-                STATUS_LABELS[listing.listingStatus] || listing.listingStatus;
+            const badge = document.getElementById("detailStatusBadge");
+            badge.textContent = STATUS_LABELS[listing.listingStatus] || listing.listingStatus;
+            badge.classList.toggle("badge-active", available);
+            badge.classList.toggle("badge-deactivated", !available);
 
             const photo = document.getElementById("detailPhoto");
             photo.replaceChildren();
@@ -211,21 +246,17 @@ ViewData["Title"] = "Detail zvířete";
                 photo.appendChild(img);
             }
 
-            const available = listing.listingStatus === "Active";
+            document.getElementById("adoptionButtonsContainer").classList.toggle("hidden", !available);
+            document.getElementById("adoptionUnavailableNotice").classList.toggle("hidden", available);
+            document.getElementById("btnRealAdoption").classList.toggle("hidden", !animal.adoptable);
 
-            document.getElementById("adoptionButtonsContainer")
-                .classList.toggle("hidden", !available);
-
-            document.getElementById("adoptionUnavailableNotice")
-                .classList.toggle("hidden", available);
-
-            document.getElementById("btnRealAdoption")
-                .classList.toggle("hidden", !animal.adoptable);
+            // only exists for staff
+            const toggle = document.getElementById("btnToggleStatus");
+            if (toggle) toggle.textContent = available ? "DEAKTIVOVAT" : "AKTIVOVAT";
 
         } catch (error) {
             console.error(error);
-            document.getElementById("detailName").textContent =
-                "Zvíře se nepodařilo načíst.";
+            document.getElementById("detailName").textContent = "Zvíře se nepodařilo načíst.";
         }
     }
 
@@ -233,3 +264,8 @@ ViewData["Title"] = "Detail zvířete";
 </script>
 
 <partial name="_DonationScripts" />
+
+@if (isStaff)
+{
+    <partial name="_EditAnimalModal" />
+}

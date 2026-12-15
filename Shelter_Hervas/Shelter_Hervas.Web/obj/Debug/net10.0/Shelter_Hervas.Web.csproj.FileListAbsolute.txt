@@ -204,5 +204,5 @@ C:\Users\bagri\Documents\GitHub\Utulek_PW\Shelter_Hervas\Shelter_Hervas.Web\obj\
 C:\Users\bagri\Documents\GitHub\Utulek_PW\Shelter_Hervas\Shelter_Hervas.Web\obj\Debug\net10.0\scopedcss\Views\Profile\Index.cshtml.rz.scp.css
 C:\Users\bagri\Documents\GitHub\Utulek_PW\Shelter_Hervas\Shelter_Hervas.Web\obj\Debug\net10.0\compressed\cz7jj713z8-{0}-cqha68gm11-cqha68gm11.gz
 C:\Users\bagri\Documents\GitHub\Utulek_PW\Shelter_Hervas\Shelter_Hervas.Web\bin\Debug\net10.0\Microsoft.AspNetCore.Identity.EntityFrameworkCore.dll
-C:\Users\bagri\Documents\GitHub\Utulek_PW\Shelter_Hervas\Shelter_Hervas.Web\obj\Debug\net10.0\compressed\stjhofkm5o-{0}-pjsc5rn36u-pjsc5rn36u.gz
-C:\Users\bagri\Documents\GitHub\Utulek_PW\Shelter_Hervas\Shelter_Hervas.Web\obj\Debug\net10.0\compressed\dubb5h2sqa-{0}-pjsc5rn36u-pjsc5rn36u.gz
+C:\Users\bagri\Documents\GitHub\Utulek_PW\Shelter_Hervas\Shelter_Hervas.Web\obj\Debug\net10.0\compressed\stjhofkm5o-{0}-c6faydiaou-c6faydiaou.gz
+C:\Users\bagri\Documents\GitHub\Utulek_PW\Shelter_Hervas\Shelter_Hervas.Web\obj\Debug\net10.0\compressed\dubb5h2sqa-{0}-c6faydiaou-c6faydiaou.gz

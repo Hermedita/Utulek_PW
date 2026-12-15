@@ -1,11 +1,12 @@
 ﻿@{
     ViewData["Title"] = "Katalog zvířat";
+    var isStaff = User.IsInRole("Manager") || User.IsInRole("Admin");
 }
 
 <div class="filter-box">
     <div class="filter-group">
         <label>Druh zvířete</label>
-        <select id="filterSpecies" onchange="applyFilters()">
+        <select id="filterType" onchange="applyFilters()">
             <option value="all">Všechny druhy</option>
             <option value="Kočka">Kočky</option>
             <option value="Pes">Psi</option>
@@ -28,20 +29,49 @@
 <div class="pagination" id="paginationControls"></div>
 
 <script>
-const animalsUrl  = '@Url.Action("GetAllAnimals", "Animal")';
-const listingsUrl = '@Url.Action("GetAnimalListings", "AnimalListing")';
-const detailUrl   = '@Url.Action("Details", "Animal")';
+// Staff is decided on the server; the endpoints are still protected by [Authorize] anyway
+const isStaff = @(isStaff ? "true" : "false");
 
+const animalsUrl  = '@Url.Action("GetAllAnimals", "Animal", new { area = "" })';
+const listingsUrl = '@Url.Action("GetAnimalListings", "AnimalListing", new { area = "" })';
+const detailUrl   = '@Url.Action("Details", "Animal", new { area = "" })';
+
+const updateListingStatusUrl = '@Url.Action("UpdateListingStatus", "Manager", new { area = "Manager" })';
+const deleteListingUrl       = '@Url.Action("DeleteAnimalListing", "Manager", new { area = "Manager" })';
+
+const STATUS_LABELS = { Active: "Aktivní", Inactive: "Neaktivní" };
 const pageSize = 9;
-let catalogue = [];   // active listings joined with their animal
+
+let catalogue = [];   // listings joined with their animal
+let currentPage = 1;
+
+// ---------- helpers ----------
+
+function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+}
+
+function formatAge(age) {
+    if (age === null || age === undefined || age === "") return "";
+    const n = Number(age);
+    if (n === 1) return "1 rok";
+    if (n >= 2 && n <= 4) return `${n} roky`;
+    return `${n} let`;
+}
+
+// ---------- data ----------
 
 async function loadCatalogue() {
     const grid = document.getElementById("animalGrid");
 
     try {
+        // Staff also see inactive listings so they can activate them again
         const [animalsRes, listingsRes] = await Promise.all([
             fetch(animalsUrl),
-            fetch(`${listingsUrl}?onlyActive=true`)
+            fetch(`${listingsUrl}?onlyActive=${!isStaff}`)
         ]);
 
         if (!animalsRes.ok || !listingsRes.ok) {
@@ -50,7 +80,6 @@ async function loadCatalogue() {
 
         const animals = await animalsRes.json();
         const listings = await listingsRes.json();
-
         const animalsById = new Map(animals.map(a => [a.id, a]));
 
         catalogue = listings
@@ -59,15 +88,16 @@ async function loadCatalogue() {
                 const a = animalsById.get(l.animalId);
                 return {
                     listingId: l.id,
+                    status: l.listingStatus,
                     name: a.name,
-                    species: a.species,
+                    type: a.type,
                     gender: a.gender,
-                    intro: l.intro,
+                    age: a.age,
                     image: l.image
                 };
             });
 
-        applyFilters(1);
+        applyFilters(currentPage);
 
     } catch (error) {
         console.error(error);
@@ -75,95 +105,163 @@ async function loadCatalogue() {
     }
 }
 
-function matchesSpecies(animal, species) {
-    if (species === "all") return true;
+// ---------- filters + paging ----------
 
-    const value = (animal.species || "").toLowerCase();
+function matchesType(animal, type) {
+    if (type === "all") return true;
 
-    if (species === "Jine") {
+    const value = (animal.type || "").toLowerCase();
+
+    if (type === "Jine") {
         return value !== "kočka" && value !== "pes";
     }
 
-    return value === species.toLowerCase();
+    return value === type.toLowerCase();
 }
 
 function applyFilters(page = 1) {
-    const species = document.getElementById("filterSpecies").value;
+    const type = document.getElementById("filterType").value;
     const gender = document.getElementById("filterGender").value;
 
     const filtered = catalogue.filter(animal =>
-        matchesSpecies(animal, species) &&
+        matchesType(animal, type) &&
         (gender === "all" ||
             (animal.gender || "").toLowerCase() === gender.toLowerCase())
     );
 
     const totalPages = Math.ceil(filtered.length / pageSize);
-    const current = Math.min(Math.max(page, 1), Math.max(totalPages, 1));
+    currentPage = Math.min(Math.max(Number(page) || 1, 1), Math.max(totalPages, 1));
 
-    const start = (current - 1) * pageSize;
+    const start = (currentPage - 1) * pageSize;
 
     renderAnimals(filtered.slice(start, start + pageSize));
-    renderPagination(totalPages, current);
+    renderPagination(totalPages, currentPage);
 }
 
-function renderAnimals(animals) {
+function resetFilters() {
+    document.getElementById("filterType").value = "all";
+    document.getElementById("filterGender").value = "all";
+    applyFilters(1);
+}
+
+// ---------- rendering (the original card design) ----------
+
+function renderAnimals(items) {
     const grid = document.getElementById("animalGrid");
     grid.replaceChildren();
 
-    if (!animals || animals.length === 0) {
-        grid.textContent = "Momentálně zde nejsou žádná zvířata.";
+    if (!items || items.length === 0) {
+        const empty = el("p", "", "Žádné zvíře neodpovídá zadaným filtrům.");
+        empty.style.cssText = "grid-column: 1 / -1; text-align: center; color: #777; padding: 40px;";
+        grid.append(empty);
         return;
     }
 
-    animals.forEach(animal => {
-        const card = document.createElement("article");
-        card.className = "animal-card";
-
-        const image = document.createElement("img");
-        image.src = animal.image || "/images/no-image.png";
-        image.alt = animal.name || "Zvíře";
-
-        const content = document.createElement("div");
-
-        const name = document.createElement("h3");
-        name.textContent = animal.name || "Bez jména";
-
-        const description = document.createElement("p");
-        description.textContent = animal.intro || "";
-
-        const details = document.createElement("a");
-        details.href = `${detailUrl}?id=${animal.listingId}`;
-        details.textContent = "Více informací";
-
-        content.append(name, description, details);
-        card.append(image, content);
-        grid.appendChild(card);
-    });
+    items.forEach(item => grid.append(buildCard(item)));
 }
 
-function renderPagination(totalPages, currentPage) {
+function staffButton(text, background, onClick, className) {
+    const button = el("button", className || "", text);
+    if (!className) {
+        button.style.cssText = `background:${background}; color:white; border:0; padding:4px 8px; font-size:11px; cursor:pointer;`;
+    }
+    button.addEventListener("click", onClick);
+    return button;
+}
+
+function buildCard(item) {
+    const active = item.status === "Active";
+
+    const card = el("article", "animal-card");
+    card.addEventListener("click", () => {
+        location.href = `${detailUrl}?id=${item.listingId}`;
+    });
+
+    const image = el("div", "animal-image");
+    const src = (item.image || "/images/no-image.png").replace(/"/g, "%22");
+    image.style.backgroundImage = `url("${src}")`;
+
+    const body = el("div", "card-body");
+
+    const head = el("div");
+    head.style.cssText = "display:flex; justify-content:space-between; align-items:center;";
+    head.append(
+        el("h2", "", item.name || "Bez jména"),
+        el("span", `badge ${active ? "badge-active" : "badge-deactivated"}`, STATUS_LABELS[item.status] || item.status)
+    );
+
+    const meta = el("p", "", [item.type, item.gender, formatAge(item.age)].filter(Boolean).join(" · "));
+
+    const row = el("div", "card-actions-row");
+    const more = el("span", "", "DETAIL →");
+    more.style.cssText = "color:#555; font-size:12px; font-weight:bold;";
+    row.append(more);
+
+    if (isStaff) {
+        const actions = el("div");
+        actions.style.cssText = "display:flex; gap:4px;";
+        // clicks on the buttons must not open the detail
+        actions.addEventListener("click", e => e.stopPropagation());
+
+        actions.append(
+            staffButton("✏️ UPRAVIT", "#2a7b4c", () => openEditAnimal(item.listingId, loadCatalogue)),
+            staffButton(active ? "DEAKTIVOVAT" : "AKTIVOVAT", "#444", () => toggleListingStatus(item)),
+            staffButton("🗑️", "", () => deleteListing(item), "delete-animal-btn-card")
+        );
+        row.append(actions);
+    }
+
+    body.append(head, meta, row);
+    card.append(image, body);
+    return card;
+}
+
+function renderPagination(totalPages, current) {
     const container = document.getElementById("paginationControls");
     container.replaceChildren();
 
     if (totalPages <= 1) return;
 
     for (let i = 1; i <= totalPages; i++) {
-        const button = document.createElement("button");
-
-        button.textContent = i;
-        button.className = i === currentPage ? "active" : "";
+        const button = el("button", i === current ? "active" : "", String(i));
         button.addEventListener("click", () => applyFilters(i));
-
-        container.appendChild(button);
+        container.append(button);
     }
 }
 
-function resetFilters() {
-    document.getElementById("filterSpecies").value = "all";
-    document.getElementById("filterGender").value = "all";
+// ---------- staff actions (postForm comes from _DonationScripts) ----------
 
-    applyFilters(1);
+async function toggleListingStatus(item) {
+    try {
+        await postForm(updateListingStatusUrl, {
+            listingId: item.listingId,
+            status: item.status === "Active" ? "Inactive" : "Active"
+        });
+        await loadCatalogue();
+    } catch (error) {
+        console.error(error);
+        alert(error.message || "Stav inzerátu se nepodařilo změnit.");
+    }
+}
+
+async function deleteListing(item) {
+    if (!confirm(`Smazat inzerát zvířete ${item.name}?`)) return;
+
+    try {
+        await postForm(deleteListingUrl, { listingId: item.listingId });
+        await loadCatalogue();
+    } catch (error) {
+        console.error(error);
+        alert(error.message || "Inzerát se nepodařilo smazat.");
+    }
 }
 
 document.addEventListener("DOMContentLoaded", loadCatalogue);
 </script>
+
+<partial name="_DonationScripts" />
+
+@if (isStaff)
+{
+    <partial name="_EditAnimalModal" />
+}

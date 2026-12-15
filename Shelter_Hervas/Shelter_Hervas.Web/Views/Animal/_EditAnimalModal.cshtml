@@ -1,0 +1,223 @@
+﻿<div class="modal" id="editAnimalModal">
+    <div class="modal-box" style="text-align: left; width: min(560px, 100%); max-height: 90vh; overflow-y: auto;">
+        <button class="close" type="button" onclick="closeEditAnimal()">×</button>
+        <h2>Upravit zvíře</h2>
+
+        <form onsubmit="submitEditAnimal(event)" style="display: flex; flex-direction: column; gap: 10px; margin-top: 10px;">
+            <div class="filter-group">
+                <label>Jméno</label>
+                <input type="text" id="editName" required style="padding: 8px; border: 1px solid #ccc;">
+            </div>
+            <div class="filter-group">
+                <label>Druh zvířete</label>
+                <select id="editType"></select>
+            </div>
+            <div class="filter-group">
+                <label>Species (z databáze)</label>
+                <select id="editSpecies"></select>
+            </div>
+            <div class="filter-group">
+                <label>Pohlaví</label>
+                <select id="editGender"></select>
+            </div>
+            <div class="filter-group">
+                <label>Věk (roky)</label>
+                <input type="number" id="editAge" min="0" required style="padding: 8px; border: 1px solid #ccc;">
+            </div>
+            <div class="filter-group">
+                <label>Adoptovatelnost</label>
+                <select id="editAdoptable">
+                    <option value="true">Reálná i virtuální</option>
+                    <option value="false">Pouze virtuální</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Stav inzerátu</label>
+                <select id="editStatus">
+                    <option value="Active">Aktivní</option>
+                    <option value="Inactive">Neaktivní</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Lokalita</label>
+                <select id="editLocation"></select>
+            </div>
+            <div class="filter-group">
+                <label>Krátký úvod</label>
+                <input type="text" id="editIntro" required style="padding: 8px; border: 1px solid #ccc;">
+            </div>
+            <div class="filter-group">
+                <label>Příběh zvířete</label>
+                <textarea id="editDescription" required style="height: 90px; padding: 8px; border: 1px solid #ccc;"></textarea>
+            </div>
+            <div class="filter-group">
+                <label>Potřebná péče</label>
+                <input type="text" id="editCare" required style="padding: 8px; border: 1px solid #ccc;">
+            </div>
+            <div class="filter-group">
+                <label>Nový obrázek (nepovinné, ponechá se stávající)</label>
+                <input type="file" id="editImgFile" accept="image/*">
+            </div>
+
+            <button type="submit" style="padding: 12px; background: #2a7b4c; color: white; border: 0; font-weight: bold; cursor: pointer;">ULOŽIT ZMĚNY</button>
+        </form>
+    </div>
+</div>
+
+<script>
+    const editUrls = {
+        getListing:    '@Url.Action("GetListingById", "AnimalListing", new { area = "" })',
+        getAnimal:     '@Url.Action("GetAnimalById", "Animal", new { area = "" })',
+        getLocations:  '@Url.Action("GetLocations", "Location", new { area = "" })',
+        getSpecies:    '@Url.Action("GetSpecies", "BreedAndSpecies", new { area = "" })',
+        updateAnimal:  '@Url.Action("UpdateAnimal", "Manager", new { area = "Manager" })',
+        updateListing: '@Url.Action("UpdateAnimalListing", "Manager", new { area = "Manager" })',
+        uploadImage:   '@Url.Action("UploadImage", "Manager", new { area = "Manager" })'
+    };
+
+    // ASSUMPTION: these must match the property names of UpdateAnimalRequest / UpdateAnimalListingRequest.
+    // If saving does nothing or resets values, check the two request classes and fix the names here.
+    const EDIT_FIELDS = {
+        animal:  { id: "Id", name: "Name", type: "Type", gender: "Gender", age: "Age",
+                   speciesId: "SpeciesId", breedId: "BreedId", adoptable: "Adoptable" },
+        listing: { id: "Id", animalId: "AnimalId", locationId: "LocationId", status: "ListingStatus",
+                   intro: "Intro", description: "Description", care: "Care", image: "Image" }
+    };
+
+    const EDIT_TYPES = ["Kočka", "Pes", "Jine"];
+    const EDIT_GENDERS = ["Samec", "Samice", "Jiné"];
+    const EDIT_MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+
+    let editState = null;   // { listing, animal, onSaved }
+
+    async function editFetchJson(url) {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error("Data se nepodařilo načíst.");
+        return response.json();
+    }
+
+    // Fills a select; if the current value is not among the options it is added, so it never silently changes
+    function editFillSelect(select, options, current) {
+        const values = options.some(o => String(o.value) === String(current))
+            ? options
+            : [...options, { value: current, label: current }];
+        select.replaceChildren(...values.map(o => new Option(o.label, o.value)));
+        select.value = current;
+    }
+
+    async function openEditAnimal(listingId, onSaved) {
+        try {
+            const listing = await editFetchJson(`${editUrls.getListing}?listingId=${listingId}`);
+            const [animal, locations, species] = await Promise.all([
+                editFetchJson(`${editUrls.getAnimal}?animalId=${listing.animalId}`),
+                editFetchJson(editUrls.getLocations),
+                editFetchJson(editUrls.getSpecies)
+            ]);
+
+            editState = { listing, animal, onSaved };
+
+            document.getElementById("editName").value = animal.name ?? "";
+            document.getElementById("editAge").value = animal.age ?? 0;
+            document.getElementById("editAdoptable").value = String(!!animal.adoptable);
+            document.getElementById("editStatus").value = listing.listingStatus;
+            document.getElementById("editIntro").value = listing.intro ?? "";
+            document.getElementById("editDescription").value = listing.description ?? "";
+            document.getElementById("editCare").value = listing.care ?? "";
+            document.getElementById("editImgFile").value = "";
+
+            editFillSelect(document.getElementById("editType"),
+                EDIT_TYPES.map(t => ({ value: t, label: t })), animal.type);
+            editFillSelect(document.getElementById("editGender"),
+                EDIT_GENDERS.map(g => ({ value: g, label: g })), animal.gender);
+            editFillSelect(document.getElementById("editSpecies"),
+                species.map(s => ({ value: s.id, label: s.speciesName })), animal.speciesId);
+            editFillSelect(document.getElementById("editLocation"),
+                locations.map(l => ({ value: l.id, label: l.place })), listing.locationId);
+
+            document.getElementById("editAnimalModal").classList.add("show");
+        } catch (error) {
+            console.error(error);
+            alert(error.message || "Zvíře se nepodařilo načíst k úpravě.");
+        }
+    }
+
+    function closeEditAnimal() {
+        document.getElementById("editAnimalModal").classList.remove("show");
+        editState = null;
+    }
+
+    // Needs the UploadImage action in ManagerController; without a new file it is never called
+    async function editUploadImage(file) {
+        const token = document.querySelector('input[name="__RequestVerificationToken"]');
+        const body = new FormData();
+        body.append("file", file);
+        body.append("__RequestVerificationToken", token ? token.value : "");
+
+        const response = await fetch(editUrls.uploadImage, { method: "POST", body });
+        if (!response.ok) throw new Error((await response.text()) || "Obrázek se nepodařilo nahrát.");
+        return (await response.json()).path;
+    }
+
+    async function submitEditAnimal(event) {
+        event.preventDefault();
+        if (!editState) return;
+
+        const button = event.target.querySelector("button[type=submit]");
+        const value = id => document.getElementById(id).value;
+        const { animal, listing, onSaved } = editState;
+        const A = EDIT_FIELDS.animal;
+        const L = EDIT_FIELDS.listing;
+
+        button.disabled = true;
+        try {
+            let image = listing.image || "";
+            const file = document.getElementById("editImgFile").files[0];
+            if (file) {
+                if (file.size > EDIT_MAX_IMAGE_BYTES) throw new Error("Obrázek je příliš velký (max 2 MB).");
+                image = await editUploadImage(file);
+            }
+
+            const animalFields = {
+                [A.id]: animal.id,
+                [A.name]: value("editName"),
+                [A.type]: value("editType"),
+                [A.gender]: value("editGender"),
+                [A.age]: value("editAge"),
+                [A.speciesId]: value("editSpecies"),
+                [A.adoptable]: value("editAdoptable")
+            };
+            if (animal.breedId !== null && animal.breedId !== undefined) {
+                animalFields[A.breedId] = animal.breedId;   // not editable here, just preserved
+            }
+
+            try {
+                await postForm(editUrls.updateAnimal, animalFields);
+            } catch (e) {
+                throw new Error("Zvíře: " + e.message);
+            }
+
+            try {
+                await postForm(editUrls.updateListing, {
+                    [L.id]: listing.id,
+                    [L.animalId]: listing.animalId,
+                    [L.locationId]: value("editLocation"),
+                    [L.status]: value("editStatus"),
+                    [L.intro]: value("editIntro"),
+                    [L.description]: value("editDescription"),
+                    [L.care]: value("editCare"),
+                    [L.image]: image
+                });
+            } catch (e) {
+                throw new Error("Zvíře se uložilo, ale inzerát ne: " + e.message);
+            }
+
+            closeEditAnimal();
+            if (onSaved) await onSaved();
+        } catch (error) {
+            console.error(error);
+            alert(error.message || "Změny se nepodařilo uložit.");
+        } finally {
+            button.disabled = false;
+        }
+    }
+</script>

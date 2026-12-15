@@ -240,26 +240,26 @@ public class ManagerController : Controller
     
     private static readonly string[] AllowedImageExtensions = { ".jpg", ".jpeg", ".png", ".webp", ".gif" };
 
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    [RequestSizeLimit(5 * 1024 * 1024)]
-    public async Task<IActionResult> UploadImage(IFormFile file, CancellationToken ct = default)
-    {
-        if (file is null || file.Length == 0)
-            return BadRequest("Soubor je prázdný.");
-
-        var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
-        if (!AllowedImageExtensions.Contains(ext) || !file.ContentType.StartsWith("image/"))
-            return BadRequest("Povolené jsou jen obrázky (jpg, png, webp, gif).");
-
-        var folder = Path.Combine(_env.WebRootPath, "images", "animals");
-        Directory.CreateDirectory(folder);
-
-        // Název vždy generujte sami, nikdy nepoužívejte file.FileName (path traversal)
-        var fileName = $"{Guid.NewGuid():N}{ext}";
-        await using (var stream = System.IO.File.Create(Path.Combine(folder, fileName)))
-            await file.CopyToAsync(stream, ct);
-
-        return Ok(new { path = $"/images/animals/{fileName}" });
-    }
+    // [HttpPost]
+    // [ValidateAntiForgeryToken]
+    // [RequestSizeLimit(5 * 1024 * 1024)]
+    // public async Task<IActionResult> UploadImage(IFormFile file, CancellationToken ct = default)
+    // {
+    //     if (file is null || file.Length == 0)
+    //         return BadRequest("Soubor je prázdný.");
+    //
+    //     var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
+    //     if (!AllowedImageExtensions.Contains(ext) || !file.ContentType.StartsWith("image/"))
+    //         return BadRequest("Povolené jsou jen obrázky (jpg, png, webp, gif).");
+    //
+    //     var folder = Path.Combine(_env.WebRootPath, "images", "animals");
+    //     Directory.CreateDirectory(folder);
+    //
+    //     // Název vždy generujte sami, nikdy nepoužívejte file.FileName (path traversal)
+    //     var fileName = $"{Guid.NewGuid():N}{ext}";
+    //     await using (var stream = System.IO.File.Create(Path.Combine(folder, fileName)))
+    //         await file.CopyToAsync(stream, ct);
+    //
+    //     return Ok(new { path = $"/images/animals/{fileName}" });
+    // }
 }

@@ -1,47 +1,46 @@
 /* /Views/Profile/Index.cshtml.rz.scp.css */
-/*
-!* Please see documentation at https://learn.microsoft.com/aspnet/core/client-side/bundling-and-minification
-for details on configuring this project to bundle and minify static web assets. *!
+/*!* Please see documentation at https://learn.microsoft.com/aspnet/core/client-side/bundling-and-minification
+for details on configuring this project to bundle and minify static web assets. *!*/
 
-a.navbar-brand {
+a.navbar-brand[b-wxvls6hmy3] {
   white-space: normal;
   text-align: center;
   word-break: break-all;
 }
 
-a {
+a[b-wxvls6hmy3] {
   color: #0077cc;
 }
 
-.btn-primary {
+.btn-primary[b-wxvls6hmy3] {
   color: #fff;
   background-color: #1b6ec2;
   border-color: #1861ac;
 }
 
-.nav-pills .nav-link.active, .nav-pills .show > .nav-link {
+.nav-pills .nav-link.active[b-wxvls6hmy3], .nav-pills .show > .nav-link[b-wxvls6hmy3] {
   color: #fff;
   background-color: #1b6ec2;
   border-color: #1861ac;
 }
 
-.border-top {
+.border-top[b-wxvls6hmy3] {
   border-top: 1px solid #e5e5e5;
 }
-.border-bottom {
+.border-bottom[b-wxvls6hmy3] {
   border-bottom: 1px solid #e5e5e5;
 }
 
-.box-shadow {
+.box-shadow[b-wxvls6hmy3] {
   box-shadow: 0 .25rem .75rem rgba(0, 0, 0, .05);
 }
 
-button.accept-policy {
+button.accept-policy[b-wxvls6hmy3] {
   font-size: 1rem;
   line-height: inherit;
 }
 
-.footer {
+.footer[b-wxvls6hmy3] {
   position: absolute;
   bottom: 0;
   width: 100%;
@@ -49,7 +48,7 @@ button.accept-policy {
   line-height: 60px;
 }
 
-.animal-detail {
+.animal-detail[b-wxvls6hmy3] {
   display: grid !important;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
   width: calc(100% - 40px) !important;
@@ -59,12 +58,12 @@ button.accept-policy {
   box-sizing: border-box !important;
 }
 
-.detail-photo,
-.detail-content {
+.detail-photo[b-wxvls6hmy3],
+.detail-content[b-wxvls6hmy3] {
   min-width: 0 !important;
   width: 100% !important;
   box-sizing: border-box !important;
-}*/
+}
 /* /Views/Shared/_Layout.cshtml.rz.scp.css */
 /* Please see documentation at https://learn.microsoft.com/aspnet/core/client-side/bundling-and-minification
 for details on configuring this project to bundle and minify static web assets. */
